@@ -35,7 +35,7 @@ def test_0003_preserves_every_existing_task_and_event(tmp_path, monkeypatch):
         command.upgrade(config, 'head')
         with engine.connect() as connection:
             for table, rows in before.items():
-                columns = 'id,task_id,event_type,before_state,after_state,occurred_at' if table == 'task_events' else '*'
+                columns = 'id,task_id,event_type,before_state,after_state,occurred_at' if table == 'task_events' else 'id,title,description,scheduled_date,is_completed,created_at,updated_at,completed_at'
                 assert connection.execute(text(f'SELECT {columns} FROM {table} ORDER BY id')).all() == rows
             assert connection.scalar(text('SELECT COUNT(*) FROM history_coverage')) == 1
             assert connection.scalar(text('SELECT COUNT(*) FROM experience_grants')) == 0

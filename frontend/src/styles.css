@@ -1858,3 +1858,27 @@ textarea {
 .analysis-more { margin-top: 14px; }
 @media (max-width: 950px) { .retrospective-analysis { grid-template-columns: 1fr; } }
 @media (max-width: 760px) { .retrospective-analysis { gap: 17px; margin-top: 17px; } .analysis-panel { padding: 21px; } .analysis-row-heading > span:not(.tag-chip) { font-size: 9px; } }
+
+.deadline-header { margin-bottom: 22px; flex-wrap: wrap; gap: 12px; }
+.deadline-header h1 { font-size: 28px; }
+.deadline-counts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 20px; }
+.deadline-counts > div { padding: 16px; }
+.deadline-counts dt { font-size: 12px; color: #66775a; }
+.deadline-counts dd { margin-top: 4px; font-size: 25px; color: #536e42; }
+.deadline-counts .deadline-overdue-text { color: #a34739; }
+.deadline-list { padding: 20px 24px; }
+.deadline-list > * + * { margin-top: 20px; }
+.deadline-completed summary { font-size: 13px; font-weight: 600; color: #637252; cursor: pointer; }
+.deadline-completed summary span { margin-left: 5px; }
+.deadline-task-dates { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-top: 4px; font-size: 11px; color: #637252; }
+.deadline-badge { border-radius: 5px; padding: 2px 6px; background: #edf2e7; color: #48603b; white-space: nowrap; }
+.deadline-badge.soon { background: #fff0dc; color: #884617; }
+.deadline-badge.today { background: #dce9ce; color: #385527; font-weight: 650; }
+.deadline-badge.overdue { background: #fbe9e5; color: #982f23; }
+.task-form .deadline-completion-field { display: flex; align-items: center; gap: 8px; }
+.deadline-completion-field input { width: auto; margin: 0; accent-color: #637e52; }
+@media (max-width: 760px) {
+  .deadline-counts { gap: 8px; }
+  .deadline-counts > div { padding: 12px; }
+  .deadline-list { padding: 16px; }
+}

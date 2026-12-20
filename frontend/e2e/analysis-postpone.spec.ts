@@ -43,8 +43,10 @@ test('custom postpone requires confirmation and moves three days with one reques
   await page.screenshot({ path: testInfo.outputPath('postpone-date-desktop.png'), fullPage: true })
   await page.setViewportSize({ width: 390, height: 844 })
   await expect(popup).toBeVisible()
-  const box = await popup.boundingBox()
-  expect(box && box.x >= 0 && box.x + box.width <= 390 && box.y >= 0 && box.y + box.height <= 844).toBe(true)
+  await expect.poll(async () => {
+    const box = await popup.boundingBox()
+    return Boolean(box && box.x >= 0 && box.x + box.width <= 390 && box.y >= 0 && box.y + box.height <= 844)
+  }).toBe(true)
   await page.screenshot({ path: testInfo.outputPath('postpone-date-mobile.png'), fullPage: true })
   await popup.getByRole('button', { name: '미루기 확인' }).click()
   await expect(popup).not.toBeVisible()
@@ -112,8 +114,12 @@ test('daily, weekly and monthly analyses match API availability; real zero diffe
     const record = data.items.find(item => item.period_start === data.requested_period?.start)!
     const section = page.getByRole('region', { name: '미루기 현황', exact: true })
     if (record.data.analysis?.coverage.status === 'complete') {
-      await expect(section.locator('.postponement-metrics')).toBeVisible()
-      await expect(section).toContainText('이 기간에는 미루기 기록이 없어요.')
+      const stats = record.data.analysis.postponements
+      if (kind === 'daily') expect(stats.total_postponements).toBe(0)
+      await expect(section.locator('.postponement-metrics')).toHaveText(
+        `미룬 할 일${stats.postponed_tasks}개전체 미루기 횟수${stats.total_postponements}회누적 연기 일수${stats.postponed_days}일`,
+      )
+      if (stats.total_postponements === 0) await expect(section).toContainText('이 기간에는 미루기 기록이 없어요.')
     } else {
       await expect(section.locator('.postponement-metrics')).toHaveCount(0)
       await expect(section).toContainText('미루기가 0회였다는 의미는 아니에요.')

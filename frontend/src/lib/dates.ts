@@ -1,8 +1,12 @@
 // Calendar dates are date-only strings. Never parse them in the browser's local timezone.
 export function seoulToday(): string {
+  return seoulDate(new Date())
+}
+
+export function seoulDate(value: Date): string {
   const parts = new Intl.DateTimeFormat('en-US', {
     timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit',
-  }).formatToParts(new Date())
+  }).formatToParts(value)
   const part = (type: string) => parts.find(p => p.type === type)!.value
   return `${part('year')}-${part('month')}-${part('day')}`
 }

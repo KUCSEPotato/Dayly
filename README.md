@@ -6,9 +6,9 @@ Dayly는 개인의 할 일을 날짜별로 관리하고, 수행 내역과 달성
 
 FastAPI를 학습하면서 실제로 사용할 수 있는 앱을 만드는 것이 개발 배경입니다. React 화면, FastAPI API, SQLite를 연결하고, Router·Schema·Model·Service의 역할을 분리해 요청 처리와 데이터 저장 흐름을 코드로 이해할 수 있도록 구성했습니다.
 
-현재 구현 버전은 **v0.2.3**입니다. 날짜별 할 일에 사용자 지정 태그를 붙이고 다음 날 또는 원하는 이후 날짜로 미룰 수 있습니다. Task Events로 복원한 고정 회고에 태그별 활동·미루기 분석을 제공하며 경험치 기록도 관리합니다. 앱 실행 시 샘플 데이터를 자동으로 넣지 않습니다.
+현재 구현 버전은 **v0.3.0**입니다. 날짜별 Daily Task와 완료 기한을 정하는 Deadline Task를 함께 관리합니다. 사용자 지정 태그로 할 일을 분류하고 Daily Task는 다음 날 또는 원하는 이후 날짜로 미룰 수 있습니다. Task Events로 복원한 고정 회고에 태그별 활동·미루기 분석을 제공하며 경험치 기록도 관리합니다. 앱 실행 시 샘플 데이터를 자동으로 넣지 않습니다.
 
-프로젝트 버전은 `v0.2.3`, 개발 브랜치는 `dev-v0.2.3`처럼 표기합니다. 버전별 변경 내역은 [Release Notes](#release-notes)에서 확인할 수 있습니다.
+프로젝트 버전은 `v0.3.0`, 개발 브랜치는 `dev-v0.3.0`처럼 표기합니다. 버전별 변경 내역은 [Release Notes](#release-notes)에서 확인할 수 있습니다.
 
 ## Features
 
@@ -21,6 +21,14 @@ FastAPI를 학습하면서 실제로 사용할 수 있는 앱을 만드는 것�
 - 여러 날 이동도 한 요청·한 이벤트로 처리하고 ID·설명·태그·선택된 달력 날짜를 유지하며 목록·달력·달성률 갱신
 - 월간 달력 이동, 오늘·선택 날짜 강조, 날짜별 완료/전체 개수 표시
 - API 저장 성공 후 목록·달력·통계 갱신, 실패 시 오류 표시와 폼 입력 보존
+
+### Deadline Management
+
+- **데드라인** 메뉴에서 완료 기한이 있는 할 일을 추가하고 태그·제목·기한을 수정합니다. 진행 중, 기한 초과, 완료 상태별로 관리하며 완료 목록은 펼쳐 볼 수 있습니다.
+- **나의 하루**에서 등록일부터 미완료 데드라인을 계속 확인하고, 완료한 항목은 서울 시간 기준 실제 완료일의 완료 목록에서 확인합니다. 날짜가 바뀌어도 같은 Task ID를 사용합니다.
+- D-Day는 서울 날짜를 기준으로 계산합니다. 4일 이상 남으면 기본 색, 1~3일은 주황, 당일은 강조, 기한을 넘기면 붉은색으로 표시합니다.
+- 과거 날짜의 데드라인은 그날 종료 시점의 이벤트를 복원한 읽기 전용 기록입니다. 기한을 옮기려면 데드라인 수정 화면을 사용합니다.
+- 일간·주간 달성률, 달력 배지, 회고 및 XP는 Daily Task를 기준으로 집계합니다.
 
 ### Progress Tracking
 
@@ -49,7 +57,7 @@ FastAPI를 학습하면서 실제로 사용할 수 있는 앱을 만드는 것�
 
 ### Workspace
 
-- **나의 하루**, **나만의 회고**, **나만의 세계** 메뉴
+- **나의 하루**, **데드라인**, **나만의 회고**, **나만의 세계** 메뉴
 - 달성률 카드에서 일간/주간 회고로 이동
 - 모바일 대응과 로딩·오류·재시도 상태
 - Forest / Ocean 소개와 Coming Soon 화면. 실제 성장 이미지·애니메이션은 개발 예정입니다.
@@ -184,7 +192,7 @@ docker compose -f compose.dev.yaml up -d --wait
 
 ### 업데이트 버전과 화면 확인
 
-실행 중인 기본 환경의 API 버전은 다음으로 확인합니다. 현재 버전은 `0.2.3`입니다.
+실행 중인 기본 환경의 API 버전은 다음으로 확인합니다. 현재 버전은 `0.3.0`입니다.
 
 ```bash
 docker compose exec -T backend python -c "from app.main import app; print(app.version)"
@@ -192,7 +200,7 @@ docker compose exec -T backend python -c "from app.main import app; print(app.ve
 
 개발 환경은 같은 명령에 `-f compose.dev.yaml`을 추가합니다. 브라우저에서 http://localhost:8080/openapi.json 또는 개발 서버의 http://localhost:8081/openapi.json 을 열어 응답의 `info.version`도 확인할 수 있습니다.
 
-업데이트 후 이미 열려 있던 화면은 새로고침하세요. 미완료 Task의 미루기 버튼에 `다음 날로 미루기`와 `날짜 직접 지정`이 보이면 새 UI가 제공되고 있습니다.
+업데이트 후 이미 열려 있던 화면은 새로고침하세요. 워크스페이스에서 **데드라인** 메뉴를 열어 새 화면을 확인할 수 있습니다.
 
 **버전이 최신이어도 기존 회고의 분석은 그대로일 수 있습니다.** v0.2.3 이전 Snapshot에는 분석을 추가하거나 재생성하지 않습니다. 신규 Snapshot부터 분석을 저장하며, 태그·미루기 기록이 충분한 기간에만 수치를 제공합니다. Docker 재빌드나 브라우저 새로고침으로 기존 회고에 분석이 생기지는 않습니다. 자세한 기준은 [회고 분석과 기록 범위](#회고-분석과-기록-범위)를 참고하세요.
 
@@ -303,9 +311,10 @@ compose.dev.yaml      # 분리된 개발 환경
 
 | Method | Endpoint | Description |
 |---|---|---|
-| GET | `/api/tasks?date=YYYY-MM-DD` | 해당 날짜의 할 일 목록 |
-| POST | `/api/tasks` | 제목·예정 날짜·선택 설명·태그 ID로 생성, 201 반환 |
-| PATCH | `/api/tasks/{id}` | 제목·설명·예정 날짜·완료 여부·지정 태그 변경 |
+| GET | `/api/tasks?date=YYYY-MM-DD` | 해당 날짜의 Daily Task 목록 |
+| GET | `/api/tasks/deadlines` | 전체 데드라인 목록. 선택적 `date`로 나의 하루 표시 대상 조회 |
+| POST | `/api/tasks` | Daily 또는 Deadline Task 생성, 201 반환 |
+| PATCH | `/api/tasks/{id}` | 제목·설명·유형별 날짜·완료 여부·지정 태그 변경 |
 | POST | `/api/tasks/{id}/postpone` | 기본은 다음 날, 선택적 `target_date` 지정 시 해당 날짜로 미루기. 완료된 Task는 403 |
 | DELETE | `/api/tasks/{id}` | 삭제, 본문 없는 204 반환 |
 | GET | `/api/calendar?year=2026&month=11` | 월간 날짜별 완료/전체 현황 |
@@ -323,6 +332,8 @@ compose.dev.yaml      # 분리된 개발 환경
 ```
 
 목표 날짜는 기존 예정 날짜보다 이후여야 하며, 같은 날짜·이전 날짜·완료된 Task는 403으로 거부합니다. 잘못된 날짜·알 수 없는 필드·명시적인 `target_date: null`은 422입니다. Task ID·제목·설명·태그·생성 시각은 유지하고 예정 날짜·수정 시각만 갱신합니다. 여러 날 이동도 이벤트 하나를 기록하며 화면에서는 처리 중 중복 클릭을 막습니다. API는 성공 요청마다 날짜를 변경하므로 멱등적이지 않습니다.
+
+데드라인 생성은 `{"task_type":"deadline","title":"보고서 제출","due_date":"2026-12-27"}`처럼 요청합니다. 유형을 생략하면 기존 Daily 생성 방식으로 처리합니다. Daily는 `scheduled_date`, Deadline은 `due_date`가 필수이며 수정 시 Task 유형은 고정합니다. 완료·취소는 공통 PATCH의 `is_completed`를 사용합니다. 미루기 API는 Daily 전용입니다.
 
 ### Tag API
 
@@ -412,11 +423,17 @@ XP는 Task의 최초 추적 완료에 한 번 지급하고 완료 해제·삭제
 
 이미 저장된 회고는 나중에 기록이 늘어나도 재계산하지 않습니다. 분석 필드가 없는 회고에는 도입 전 기록이라는 안내를 표시합니다. 자세한 보존 정책과 분석 한계는 [v0.2.3 패치노트](docs/releases/v0.2.3.md#분석-가능한-기록의-범위)에 기록했습니다.
 
+### 데드라인 데이터와 이력
+
+`tasks.task_type`으로 Daily와 Deadline을 구분합니다. `scheduled_date`와 `due_date` 중 유형에 해당하는 필드에만 날짜를 저장합니다. 기한 초과는 완료 여부와 서울 날짜로 계산합니다. 이전 이벤트의 유형이 생략되어 있으면 Daily로 해석합니다.
+
+기한 변경은 이벤트의 `change_reason=DEADLINE_CHANGE`와 전후 상태의 `due_date`에 남습니다. Task와 이벤트는 같은 트랜잭션에서 저장합니다. 완료한 데드라인의 완료 시각도 이력에 보관하여 후속 분석에 활용할 수 있습니다.
+
 ### 마이그레이션과 백업
 
-Alembic `0001`은 Task, `0002`는 Task Events와 기존 Task의 BASELINE, `0003`은 Snapshot·XP 원장·추적 시작 정보를 구성합니다. 최신 `0004`는 태그·연결 테이블과 이벤트 변경 사유를 추가하며 기존 Task에는 태그를 임의로 지정하지 않습니다. 기존 ID와 데이터를 보존하며, 앱에서 `create_all()`로 마이그레이션 누락을 숨기지 않습니다. 변경 전에는 대상 DB를 백업하세요. downgrade는 이력 테이블을 제거할 수 있으므로 일반 종료에 사용하지 않습니다. 상세한 보존 정책은 [v0.2.2 마이그레이션](docs/releases/v0.2.2.md#database--migration)에 기록했습니다.
+Alembic `0001`은 Task, `0002`는 Task Events와 기존 Task의 BASELINE, `0003`은 Snapshot·XP 원장·추적 시작 정보를 구성합니다. `0004`는 태그·연결 테이블과 이벤트 변경 사유를 추가했습니다. 최신 `0005`는 Task 유형과 완료 기한을 추가하고 기존 Task를 Daily로 분류합니다. Task ID, 태그 연결, 완료 기록과 기존 이벤트·회고·XP를 보존합니다. DB 스키마는 Alembic으로 관리합니다. 변경 전에는 대상 DB를 백업하세요. downgrade는 이력 테이블을 제거할 수 있으므로 일반 종료에 사용하지 않습니다. 상세한 보존 정책은 [v0.2.2 마이그레이션](docs/releases/v0.2.2.md#database--migration)에 기록했습니다.
 
-v0.2.3은 기존 이벤트와 Snapshot JSON을 확장하므로 새 DB 마이그레이션이 없으며 `0004`를 유지합니다. 기존 회고 일괄 재생성이나 Backfill은 수행하지 않습니다.
+v0.3.0 스키마 검증과 데이터 보존 방식은 [패치노트](docs/releases/v0.3.0.md#database--api-changes)를 참고하세요.
 
 Docker DB 파일은 `/app/data/todo.db`입니다. `down`은 볼륨을 유지하지만 **`down -v`는 데이터까지 삭제**합니다. Docker 기본/개발 볼륨과 직접 실행 DB 사이의 자동 복사·동기화는 없습니다.
 
@@ -439,7 +456,7 @@ uv sync --locked
 uv run pytest -q
 ```
 
-각 테스트는 임시 SQLite 파일에 실제 마이그레이션을 적용합니다. Task CRUD, 태그 정규화·연결, 날짜 지정 미루기·날짜 경계, 태그별 가중 달성률·미루기 3개 지표, 기록 가용 범위, 입력 검증, 이벤트·rollback·과거 복원, 회고 불변성, XP 정책·동시 요청 등을 검증하며 개인 DB를 초기화하지 않습니다.
+각 테스트는 임시 SQLite 파일에 실제 마이그레이션을 적용합니다. Task CRUD, 데드라인 날짜·완료 경계 및 기존 데이터 마이그레이션, 태그 정규화·연결, 날짜 지정 미루기·날짜 경계, 태그별 가중 달성률·미루기 3개 지표, 기록 가용 범위, 입력 검증, 이벤트·rollback·과거 복원, 회고 불변성, XP 정책·동시 요청 등을 검증하며 개인 DB를 초기화하지 않습니다.
 
 ### Frontend / E2E — Playwright
 
@@ -450,7 +467,7 @@ npx playwright install chromium
 npm run test:e2e
 ```
 
-기본 설정은 별도 임시 DB, 백엔드 8001·프론트엔드 5174 포트를 사용합니다. 테스트 전용 과거 데이터를 넣어 Dashboard·태그·미루기 팝오버·날짜 지정·회고 분석·성장 화면과 실제 API를 검증합니다. 이 데이터 준비는 앱의 정상 실행에 포함되지 않습니다. 지정된 포트는 비어 있어야 합니다.
+기본 설정은 별도 임시 DB, 백엔드 8001·프론트엔드 5174 포트를 사용합니다. 테스트 전용 과거 데이터를 넣어 Dashboard·데드라인·태그·미루기 팝오버·날짜 지정·회고 분석·성장 화면과 실제 API를 검증합니다. 이 데이터 준비는 앱의 정상 실행에 포함되지 않습니다. 지정된 포트는 비어 있어야 합니다.
 
 `E2E_BASE_URL`을 지정하면 해당 서버를 사용합니다. 테스트가 Task를 생성·삭제하므로 개인 기록이 없는 별도 검증 서버에만 지정하세요. 스크린샷과 실패 trace는 `frontend/test-results/`에 생성되며 Git에서 제외됩니다.
 
@@ -475,7 +492,7 @@ uv run alembic check
 docker compose -f compose.dev.yaml exec -T backend alembic check
 ```
 
-버전별 검증 결과와 상세 시나리오는 [v0.2.3 패치노트](docs/releases/v0.2.3.md#testing)를 참고하세요.
+버전별 검증 결과와 상세 시나리오는 [v0.3.0 패치노트](docs/releases/v0.3.0.md#testing)를 참고하세요.
 
 ## Release Notes
 
@@ -486,10 +503,18 @@ docker compose -f compose.dev.yaml exec -T backend alembic check
 | [v0.2.1](docs/releases/v0.2.1.md) | 고정 회고 Snapshot, XP·레벨 원장, 회고/세계 워크스페이스 |
 | [v0.2.2](docs/releases/v0.2.2.md) | 사용자 지정 태그, 다음 날로 미루기, 태그·예정 날짜 이력과 기존 회고·XP 호환성 |
 | [v0.2.3](docs/releases/v0.2.3.md) | 태그별 회고 분석, 미루기 3개 지표, 날짜 지정 팝오버와 API, 기존 Snapshot 호환성 |
+| [v0.3.0](docs/releases/v0.3.0.md) | 데드라인과 나의 하루 연동, 서울 기준 D-Day, Task 유형 및 기한 변경 이력 |
 
 ## Roadmap
 
-**v1.0 — Growth Worlds (개발 예정)**
+| 버전 | 목표 | 상태 |
+|---|---|---|
+| v0.3.0 | Deadline Management | 구현 |
+| v0.3.1 | Deadline Analytics & XP | 예정 |
+| v0.3.2 | Daily Task와 Deadline 계층 연결 | 예정 |
+| v1.0.0 | Forest & Ocean 성장 시각화 | 장기 계획 |
+
+**v1.0.0 — Growth Worlds (개발 예정)**
 
 - Forest: 완료한 할 일에 따라 성장하는 숲
 - Ocean: 성장하는 고래와 해양 생태계

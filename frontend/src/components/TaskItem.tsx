@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Check, LoaderCircle, Pencil, Trash2 } from 'lucide-react'
 import type { Task } from '../types'
+import { formatDay, asDate, seoulDate } from '../lib/dates'
 import { TaskTags } from './TaskTags'
 import { PostponeMenu } from './PostponeMenu'
 
@@ -10,21 +11,32 @@ interface Props {
   onToggle: (task: Task) => void
   onEdit: (task: Task) => void
   onDelete: (task: Task) => void
-  onPostpone: (task: Task, targetDate?: string) => Promise<boolean>
+  deadlineDay?: string
+  readOnly?: boolean
+  onPostpone?: (task: Task, targetDate?: string) => Promise<boolean>
 }
 
-export function TaskItem({ task, busy, onToggle, onEdit, onDelete, onPostpone }: Props) {
+export function TaskItem({ task, busy, onToggle, onEdit, onDelete, onPostpone, deadlineDay, readOnly }: Props) {
   const [confirming, setConfirming] = useState(false)
+  const due = task.due_date
+  const days = due && deadlineDay ? Math.round((asDate(due).getTime() - asDate(deadlineDay).getTime()) / 86_400_000) : 0
+  const urgency = days < 0 ? 'overdue' : days === 0 ? 'today' : days <= 3 ? 'soon' : 'normal'
+  const relative = days < 0 ? `D+${-days}` : days === 0 ? 'D-Day' : `D-${days}`
   return <li className={`task-item ${task.is_completed ? 'completed' : ''}`}>
     <button className="task-checkbox" role="checkbox" aria-checked={task.is_completed}
-      aria-label={`${task.title} 완료`} onClick={() => onToggle(task)} disabled={busy}>
+      aria-label={`${task.title} 완료`} onClick={() => onToggle(task)} disabled={busy || readOnly}>
       {busy ? <LoaderCircle size={15} className="spin" /> : task.is_completed ? <Check size={16} strokeWidth={3} /> : null}
     </button>
     <div className="task-content"><div className="task-title-line"><TaskTags tags={task.tags} /><span className="task-title">{task.title}</span></div>{task.description && <p>{task.description}</p>}
+      {due && <div className="deadline-task-dates">
+        <span>{formatDay(due, { year: 'numeric', month: 'long', day: 'numeric' })}까지</span>
+        {!task.is_completed && <span className={`deadline-badge ${urgency}`}>{relative}</span>}
+        {task.completed_at && <span>{formatDay(seoulDate(new Date(task.completed_at)), { month: 'long', day: 'numeric' })} 완료</span>}
+      </div>}
       {confirming && <div className="delete-confirm"><span>이 할 일을 삭제할까요?</span><button disabled={busy} onClick={() => onDelete(task)}>삭제</button><button disabled={busy} onClick={() => setConfirming(false)}>취소</button></div>}
     </div>
-    <div className="task-actions"><button className="icon-button" aria-label={`${task.title} 수정`} disabled={busy} onClick={() => onEdit(task)}><Pencil size={15} /></button>
-      <PostponeMenu task={task} busy={busy} onPostpone={targetDate => onPostpone(task, targetDate)} />
-      <button className="icon-button delete-button" aria-label={`${task.title} 삭제`} disabled={busy} onClick={() => setConfirming(value => !value)}><Trash2 size={15} /></button></div>
+    {!readOnly && <div className="task-actions"><button className="icon-button" aria-label={`${task.title} 수정`} disabled={busy} onClick={() => onEdit(task)}><Pencil size={15} /></button>
+      {!due && onPostpone && <PostponeMenu task={task} busy={busy} onPostpone={targetDate => onPostpone(task, targetDate)} />}
+      <button className="icon-button delete-button" aria-label={`${task.title} 삭제`} disabled={busy} onClick={() => setConfirming(value => !value)}><Trash2 size={15} /></button></div>}
   </li>
 }
