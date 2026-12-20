@@ -1,10 +1,14 @@
 export interface Tag { id: number; name: string; color: string }
 
+export type TaskType = "daily" | "deadline"
+
 export interface Task {
   id: number
   title: string
   description: string | null
-  scheduled_date: string
+  task_type?: TaskType // Older snapshots predate task types.
+  scheduled_date: string | null
+  due_date?: string | null
   is_completed: boolean
   created_at: string
   updated_at: string
@@ -15,7 +19,10 @@ export interface Task {
 export interface TaskInput {
   title: string
   description: string | null
-  scheduled_date: string
+  task_type?: TaskType
+  scheduled_date?: string
+  due_date?: string
+  is_completed?: boolean
   tag_ids?: number[]
 }
 

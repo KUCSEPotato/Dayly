@@ -2,6 +2,7 @@ from collections import defaultdict
 from datetime import date, timedelta
 
 from app.core.periods import Period
+from app.core.task_types import TaskType
 from app.models import HistoryCoverage
 from app.schemas.task import TaskRead
 from app.services.statistics import completion_rate
@@ -27,7 +28,7 @@ class RetrospectiveAggregator:
         from app.core.clock import seoul_day_bounds
         start, end = seoul_day_bounds(day)
         coverage = "unavailable" if end <= self.started_at else "partial" if start < self.started_at else "complete"
-        tasks = [] if coverage == "unavailable" else [task for task in self.history.reconstruct(end) if task.scheduled_date == day]
+        tasks = [] if coverage == "unavailable" else [task for task in self.history.reconstruct(end) if task.task_type == TaskType.DAILY and task.scheduled_date == day]
         completed = [task for task in tasks if task.is_completed]
         incomplete = [task for task in tasks if not task.is_completed]
         known = coverage != "unavailable"

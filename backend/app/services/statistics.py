@@ -4,6 +4,7 @@ from datetime import date, timedelta
 from sqlalchemy import case, func, select
 from sqlalchemy.orm import Session
 
+from app.core.task_types import TaskType
 from app.models.task import Task
 from app.schemas.statistics import CalendarSummary, DailyStatistics, WeeklyStatistics
 from app.services.policy import ensure_accessible
@@ -23,7 +24,7 @@ class StatisticsService:
         rows = self.session.execute(
             select(Task.scheduled_date, func.count(Task.id),
                    func.sum(case((Task.is_completed.is_(True), 1), else_=0)))
-            .where(Task.scheduled_date.between(start, end))
+            .where(Task.task_type == TaskType.DAILY, Task.scheduled_date.between(start, end))
             .group_by(Task.scheduled_date)
         )
         counts = {day: (total, completed) for day, total, completed in rows}

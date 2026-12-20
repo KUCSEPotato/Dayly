@@ -15,6 +15,11 @@ def list_tasks(service: TaskServiceDependency, day: Annotated[date, Query(alias=
     return service.list_for_date(day)
 
 
+@router.get("/deadlines", response_model=list[TaskRead])
+def list_deadlines(service: TaskServiceDependency, day: Annotated[date | None, Query(alias="date")] = None):
+    return service.list_deadlines(day)
+
+
 @router.post("", response_model=TaskRead, status_code=status.HTTP_201_CREATED)
 def create_task(data: TaskCreate, service: TaskServiceDependency):
     return service.create(data)

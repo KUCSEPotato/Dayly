@@ -33,8 +33,9 @@ export const api = {
   tags: (signal?: AbortSignal) => request<Tag[]>('/tags', { signal }),
   createTag: (name: string, color: string) => request<Tag>('/tags', { method: 'POST', body: JSON.stringify({ name, color }) }),
   tasks: (date: string, signal?: AbortSignal) => request<Task[]>(`/tasks?date=${date}`, { signal }),
-  create: (data: TaskInput) => request<Task>('/tasks', { method: 'POST', body: JSON.stringify(data) }),
-  update: (id: number, data: Partial<TaskInput> & { is_completed?: boolean }) =>
+  deadlines: (date?: string, signal?: AbortSignal) => request<Task[]>(`/tasks/deadlines${date ? `?date=${date}` : ''}`, { signal }),
+  create: (data: Omit<TaskInput, 'is_completed'>) => request<Task>('/tasks', { method: 'POST', body: JSON.stringify(data) }),
+  update: (id: number, data: Partial<Omit<TaskInput, 'task_type'>>) =>
     request<Task>(`/tasks/${id}`, { method: 'PATCH', body: JSON.stringify(data) }),
   delete: (id: number) => request<void>(`/tasks/${id}`, { method: 'DELETE' }),
   postpone: (id: number, targetDate?: string) => request<Task>(`/tasks/${id}/postpone`, {

@@ -6,17 +6,20 @@ import type { Task, TaskInput } from '../types'
 
 interface Props {
   task?: Task
+  deadline?: boolean
   date: string
   today: string
   onSave: (data: TaskInput) => Promise<boolean>
   onClose: () => void
 }
 
-export function TaskForm({ task, date, today, onSave, onClose }: Props) {
+export function TaskForm({ task, deadline, date, today, onSave, onClose }: Props) {
   const dialogRef = useRef<HTMLDialogElement>(null)
   const [title, setTitle] = useState(task?.title ?? '')
   const [description, setDescription] = useState(task?.description ?? '')
-  const [scheduledDate, setScheduledDate] = useState(task?.scheduled_date ?? date)
+  const isDeadline = deadline || task?.task_type === 'deadline'
+  const [scheduledDate, setScheduledDate] = useState(isDeadline ? task?.due_date ?? today : task?.scheduled_date ?? date)
+  const [completed, setCompleted] = useState(task?.is_completed ?? false)
   const [saving, setSaving] = useState(false)
   const [tags, setTags] = useState(task?.tags ?? [])
   const [creatingTag, setCreatingTag] = useState(false)
@@ -35,7 +38,10 @@ export function TaskForm({ task, date, today, onSave, onClose }: Props) {
     setSaving(true)
     setError(null)
     try {
-      if (await onSave({ title: title.trim(), description: description.trim() || null, scheduled_date: scheduledDate, tag_ids: tags.map(tag => tag.id) })) onClose()
+      const fields = { title: title.trim(), description: description.trim() || null, tag_ids: tags.map(tag => tag.id) }
+      const dates = isDeadline ? { due_date: scheduledDate } : { scheduled_date: scheduledDate }
+      const completion = isDeadline && task ? { is_completed: completed } : {}
+      if (await onSave({ ...fields, ...dates, ...completion })) onClose()
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : '저장하지 못했습니다.')
     } finally { setSaving(false) }
@@ -44,16 +50,17 @@ export function TaskForm({ task, date, today, onSave, onClose }: Props) {
   return <dialog ref={dialogRef} className="task-dialog" aria-labelledby="form-title" onCancel={event => {
     event.preventDefault(); if (!saving && !creatingTag) onClose()
   }}>
-    <div className="section-heading"><div><span className="eyebrow">ONE SMALL STEP</span><h2 id="form-title">{task ? '할 일 수정' : '새로운 할 일'}</h2></div>
+    <div className="section-heading"><div><span className="eyebrow">ONE SMALL STEP</span><h2 id="form-title">{isDeadline ? (task ? '데드라인 수정' : '새 데드라인') : (task ? '할 일 수정' : '새로운 할 일')}</h2></div>
       <button className="icon-button" aria-label="닫기" onClick={onClose} disabled={saving || creatingTag}><X size={20} /></button></div>
     <form onSubmit={submit} className="task-form">
       <label>할 일 제목 <span className="required">*</span><input autoFocus required maxLength={200} value={title} onChange={e => setTitle(e.target.value)} placeholder="어떤 하루를 만들고 싶나요?" disabled={saving} /></label>
       <label>상세 설명 <span className="optional">선택</span><textarea maxLength={5000} rows={3} value={description} onChange={e => setDescription(e.target.value)} placeholder="기억해 두고 싶은 내용을 적어 주세요." disabled={saving} /></label>
-      <label>예정 날짜<input type="date" required min={addDays(today, -6)} max="9999-12-31" value={scheduledDate} onChange={e => setScheduledDate(e.target.value)} disabled={saving} /></label>
+      <label>{isDeadline ? '완료 기한' : '예정 날짜'}<input type="date" required min={isDeadline ? undefined : addDays(today, -6)} max="9999-12-31" value={scheduledDate} onChange={e => setScheduledDate(e.target.value)} disabled={saving} /></label>
+      {isDeadline && task && <label className="deadline-completion-field"><input type="checkbox" checked={completed} disabled={saving} onChange={event => setCompleted(event.target.checked)} />완료</label>}
       <TagPicker selected={tags} onChange={setTags} disabled={saving} onCreating={setCreatingTag} />
       {error && <p role="alert" className="form-error">{error}</p>}
       <div className="form-actions"><button className="button button-quiet" type="button" disabled={saving || creatingTag} onClick={onClose}>취소</button>
-        <button className="button button-primary" disabled={saving || creatingTag || !title.trim()} type="submit">{saving && <LoaderCircle size={16} className="spin" />}{saving ? '저장 중…' : task ? '변경 저장' : '할 일 추가'}</button></div>
+        <button className="button button-primary" disabled={saving || creatingTag || !title.trim()} type="submit">{saving && <LoaderCircle size={16} className="spin" />}{saving ? '저장 중…' : task ? '변경 저장' : isDeadline ? '데드라인 추가' : '할 일 추가'}</button></div>
     </form>
   </dialog>
 }

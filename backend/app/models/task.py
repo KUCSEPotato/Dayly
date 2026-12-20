@@ -5,6 +5,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.types import TypeDecorator
 
 from app.core.clock import utc_now
+from app.core.task_types import TaskType
 from app.db import Base
 
 
@@ -36,6 +37,11 @@ class Task(Base):
             "(NOT is_completed AND completed_at IS NULL)",
             name="ck_tasks_completion_consistent",
         ),
+        CheckConstraint(
+            "(task_type = 'daily' AND scheduled_date IS NOT NULL AND due_date IS NULL) OR "
+            "(task_type = 'deadline' AND scheduled_date IS NULL AND due_date IS NOT NULL)",
+            name="ck_tasks_type_dates",
+        ),
         # A deleted task ID must never refer to a different task in the event log.
         {"sqlite_autoincrement": True},
     )
@@ -43,7 +49,9 @@ class Task(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     title: Mapped[str] = mapped_column(String(200))
     description: Mapped[str | None] = mapped_column(Text)
-    scheduled_date: Mapped[date] = mapped_column(Date, index=True)
+    task_type: Mapped[TaskType] = mapped_column(String(8), default=TaskType.DAILY, server_default="daily")
+    scheduled_date: Mapped[date | None] = mapped_column(Date, index=True)
+    due_date: Mapped[date | None] = mapped_column(Date)
     is_completed: Mapped[bool] = mapped_column(Boolean, default=False)
     created_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=utc_now)
     updated_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=utc_now, onupdate=utc_now)

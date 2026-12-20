@@ -6,6 +6,7 @@ from sqlalchemy import func, select
 
 from app.core.clock import as_utc, seoul_day_bounds
 from app.core.config import Settings, get_settings
+from app.core.task_types import TaskType
 from app.models import ExperienceGrant, TaskEvent
 from app.schemas.growth import GrowthHistory, GrowthSummary
 from app.services.retrospective_aggregation import RetrospectiveAggregator
@@ -55,6 +56,9 @@ class GrowthService:
         events = list(self.session.scalars(select(TaskEvent).where(TaskEvent.occurred_at < self.now)
                                           .order_by(TaskEvent.occurred_at, TaskEvent.id)))
         for event in events:
+            state = event.after_state or event.before_state
+            if state.get("task_type", TaskType.DAILY) != TaskType.DAILY:
+                continue
             for state in (event.before_state, event.after_state):
                 if state:
                     candidate_days.add(date.fromisoformat(state["scheduled_date"]))

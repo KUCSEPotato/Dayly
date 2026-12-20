@@ -5,6 +5,7 @@ import type { CalendarSummary, DailyStatistics, Task, WeeklyStatistics } from '.
 
 interface DashboardData {
   tasks: Task[]
+  deadlines: Task[]
   daily: DailyStatistics | null
   calendar: CalendarSummary
   weekly: WeeklyStatistics
@@ -25,11 +26,12 @@ export function useDashboard(date: string, month: string, today: string) {
     setError(null)
     Promise.all([
       restricted ? Promise.resolve([] as Task[]) : api.tasks(date, signal),
+      api.deadlines(date, signal),
       restricted ? Promise.resolve(null) : api.daily(date, signal),
       api.calendar(month, signal),
       api.weekly(signal),
-    ]).then(([tasks, daily, calendar, weekly]) => {
-      if (!signal.aborted) setData({ tasks, daily, calendar, weekly })
+    ]).then(([tasks, deadlines, daily, calendar, weekly]) => {
+      if (!signal.aborted) setData({ tasks, deadlines, daily, calendar, weekly })
     }).catch((cause: unknown) => {
       if (!signal.aborted) setError(cause instanceof Error ? cause.message : '데이터를 불러오지 못했습니다.')
     }).finally(() => {
@@ -39,5 +41,5 @@ export function useDashboard(date: string, month: string, today: string) {
     return () => controller.abort()
   }, [date, month, restricted, revision, today])
 
-  return { data, loading, error, restricted, refresh }
+  return { data, loading, error, restricted, refresh, revision }
 }

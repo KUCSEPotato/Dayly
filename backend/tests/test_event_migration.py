@@ -22,20 +22,28 @@ def test_upgrade_preserves_existing_tasks_and_baselines_once(tmp_path, monkeypat
     try:
         command.upgrade(config, "0001")
         created = datetime(2026, 10, 1, 3, 4, 5, 123456, tzinfo=UTC)
-        with factory() as session:
-            session.add_all([
-                Task(id=7, title="기존 미완료", description="보존할 설명", scheduled_date=date(2026, 11, 2),
-                     created_at=created, updated_at=created, is_completed=False),
-                Task(id=42, title="기존 완료", scheduled_date=date(2026, 10, 1), is_completed=True,
-                     completed_at=created, created_at=created, updated_at=created),
-            ])
-            session.commit()
-            originals = [TaskRead.model_validate(row).model_dump(mode="json", exclude={"tags"})
-                         for row in session.execute(Task.__table__.select().order_by(Task.id)).mappings()]
+        # Insert using the v0.1 schema, independent of the current ORM columns.
+        originals = [
+            dict(id=7, title="기존 미완료", description="보존할 설명", scheduled_date="2026-11-02",
+                 is_completed=False, completed_at=None),
+            dict(id=42, title="기존 완료", description=None, scheduled_date="2026-10-01",
+                 is_completed=True, completed_at=created.isoformat().replace("+00:00", "Z")),
+        ]
+        for row in originals:
+            row.update(created_at=created.isoformat().replace("+00:00", "Z"),
+                       updated_at=created.isoformat().replace("+00:00", "Z"))
+        with engine.begin() as connection:
+            connection.execute(text(
+                "INSERT INTO tasks (id,title,description,scheduled_date,is_completed,created_at,updated_at,completed_at) "
+                "VALUES (:id,:title,:description,:scheduled_date,:is_completed,:created_at,:updated_at,:completed_at)"
+            ), [{**row, "created_at": created.replace(tzinfo=None).isoformat(sep=" "),
+                 "updated_at": created.replace(tzinfo=None).isoformat(sep=" "),
+                 "completed_at": created.replace(tzinfo=None).isoformat(sep=" ") if row["is_completed"] else None}
+                for row in originals])
         command.upgrade(config, "head")
         command.upgrade(config, "head")  # A normal rerun is safe and creates no duplicate baselines.
         with factory() as session:
-            assert [TaskRead.model_validate(task).model_dump(mode="json", exclude={"tags"})
+            assert [TaskRead.model_validate(task).model_dump(mode="json", exclude={"tags", "task_type", "due_date"})
                     for task in session.scalars(select(Task).order_by(Task.id))] == originals
             events = list(session.scalars(select(TaskEvent).order_by(TaskEvent.id)))
             assert len(events) == 2
@@ -44,14 +52,14 @@ def test_upgrade_preserves_existing_tasks_and_baselines_once(tmp_path, monkeypat
             assert all(item.before_state is None and item.occurred_at > created for item in events)
             history = TaskHistoryService(session)
             assert history.reconstruct(events[0].occurred_at) == []
-            assert [item.model_dump(mode="json", exclude={"tags"}) for item in history.reconstruct(
+            assert [item.model_dump(mode="json", exclude={"tags", "task_type", "due_date"}) for item in history.reconstruct(
                 events[0].occurred_at + timedelta(microseconds=1))] == originals
         with factory() as session:
             TaskService(session, date(2026, 11, 2)).update(7, TaskUpdate(title="이후 수정"))
         with factory() as session:
             events = list(session.scalars(select(TaskEvent).order_by(TaskEvent.id)))
             assert events[-1].event_type == "UPDATED"
-            assert events[-1].before_state == {**originals[0], "tags": []}
+            assert events[-1].before_state == {**originals[0], "tags": [], "task_type": "daily", "due_date": None}
             assert events[-1].after_state["title"] == "이후 수정"
             assert "AUTOINCREMENT" in session.scalar(text("SELECT sql FROM sqlite_master WHERE name='tasks'"))
         command.check(config)

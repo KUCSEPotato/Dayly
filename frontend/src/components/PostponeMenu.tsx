@@ -21,8 +21,9 @@ export function PostponeMenu({ task, busy, onPostpone }: Props) {
   const panel = useRef<HTMLDivElement>(null)
   const input = useRef<HTMLInputElement>(null)
   const panelId = useId()
-  const atLimit = task.scheduled_date === '9999-12-31'
-  const minimum = atLimit ? task.scheduled_date : addDays(task.scheduled_date, 1)
+  const scheduledDate = task.scheduled_date! // Only daily tasks use this menu.
+  const atLimit = scheduledDate === '9999-12-31'
+  const minimum = atLimit ? scheduledDate : addDays(scheduledDate, 1)
   const locked = busy || submitting
 
   function close(restoreFocus = false) {
@@ -65,7 +66,7 @@ export function PostponeMenu({ task, busy, onPostpone }: Props) {
 
   async function submit(date?: string) {
     if (locked || pending.current || atLimit) return
-    if (date !== undefined && date <= task.scheduled_date) return
+    if (date !== undefined && date <= scheduledDate) return
     pending.current = true
     setSubmitting(true)
     try { if (await onPostpone(date)) setOpen(false) }
@@ -83,7 +84,7 @@ export function PostponeMenu({ task, busy, onPostpone }: Props) {
       {atLimit ? <p className="postpone-hint">더 이상 미룰 수 없는 날짜예요.</p> : customDate && <form className="postpone-date-form" onSubmit={event => { event.preventDefault(); if (targetDate) void submit(targetDate) }}>
         <label>미룰 날짜<input ref={input} type="date" min={minimum} max="9999-12-31" required value={targetDate} onChange={event => setTargetDate(event.target.value)} disabled={locked} /></label>
         <p className="postpone-hint">기존 예정 날짜 이후만 선택할 수 있어요. 이전 날짜로 옮기려면 수정을 이용해 주세요.</p>
-        <button type="submit" className="button button-primary button-small" disabled={locked || !targetDate || targetDate <= task.scheduled_date}>{submitting && <LoaderCircle size={14} className="spin" />}미루기 확인</button>
+        <button type="submit" className="button button-primary button-small" disabled={locked || !targetDate || targetDate <= scheduledDate}>{submitting && <LoaderCircle size={14} className="spin" />}미루기 확인</button>
       </form>}
     </div>, document.body)}
   </>
