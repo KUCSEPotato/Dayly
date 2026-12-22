@@ -19,7 +19,7 @@ test('weekly snapshot, previous/next navigation, task lists and monthly graph', 
   await expect(page.getByRole('button', { name: '이전 회고' })).toBeEnabled()
   await page.getByRole('button', { name: '이전 회고' }).click()
   await expect(page.getByText('회고 검증 · 완료', { exact: true })).toBeVisible()
-  const historicalTags = page.getByLabel('지정된 태그')
+  const historicalTags = page.locator('.snapshot-task-grid').first().getByLabel('지정된 태그')
   await expect(historicalTags).toHaveText('회고 태그')
   await expect(historicalTags).toHaveCSS('display', 'flex')
   await expect(historicalTags.locator('.tag-chip')).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')

@@ -36,6 +36,21 @@ def seed():
             service.postpone(planned.id, date(2030, 2, 4))
             task_module.utc_now = lambda: start + timedelta(hours=4)
             service.postpone(planned.id, date(2030, 2, 6))
+            # Deadline histories live in the same older sample week. All live rows
+            # are deleted afterwards so dashboard CRUD tests start with no deadlines.
+            task_module.utc_now = lambda: start + timedelta(hours=5)
+            deadline = service.create(TaskCreate(title="데드라인 회고 · 조기 완료", task_type="deadline",
+                due_date=sample + timedelta(days=1), tag_ids=[tag.id]))
+            service.update(deadline.id, TaskUpdate(is_completed=True))
+            late = service.create(TaskCreate(title="데드라인 회고 · 연장 후 완료", task_type="deadline", due_date=sample))
+            unresolved = service.create(TaskCreate(title="데드라인 회고 · 미해결", task_type="deadline", due_date=sample))
+            task_module.utc_now = lambda: start + timedelta(days=1, hours=2)
+            service.update(late.id, TaskUpdate(due_date=sample + timedelta(days=3)))
+            task_module.utc_now = lambda: start + timedelta(days=2, hours=2)
+            service.update(late.id, TaskUpdate(is_completed=True))
+            task_module.utc_now = lambda: start + timedelta(days=8)
+            for item in (deadline, late, unresolved):
+                service.delete(item.id)
     finally:
         task_module.utc_now = original_clock
 

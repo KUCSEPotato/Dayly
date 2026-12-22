@@ -19,9 +19,12 @@ class RetrospectiveAnalysisService:
         self.history = history
         self.history_started_at = history_started_at
 
-    def build(self, period: Period, days: list[dict]) -> dict:
-        events = (self.history.events_between(self.history_started_at, period.end_at)
-                  if self.history_started_at < period.end_at else [])
+    def build(self, period: Period, days: list[dict], events=None) -> dict:
+        if events is None:
+            events = (self.history.events_between(self.history_started_at, period.end_at)
+                      if self.history_started_at < period.end_at else [])
+        else:
+            events = [event for event in events if self.history_started_at <= event.occurred_at < period.end_at]
         # v0.2.2 introduced both tags in every new event state and explicit POSTPONED
         # reasons. Its rollout time was not stored: use the first observable format
         # marker conservatively, rather than inventing zeroes for legacy periods.
