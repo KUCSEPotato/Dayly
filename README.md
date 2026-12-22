@@ -6,9 +6,9 @@ Dayly는 개인의 할 일을 날짜별로 관리하고, 수행 내역과 달성
 
 FastAPI를 학습하면서 실제로 사용할 수 있는 앱을 만드는 것이 개발 배경입니다. React 화면, FastAPI API, SQLite를 연결하고, Router·Schema·Model·Service의 역할을 분리해 요청 처리와 데이터 저장 흐름을 코드로 이해할 수 있도록 구성했습니다.
 
-현재 구현 버전은 **v0.3.0**입니다. 날짜별 Daily Task와 완료 기한을 정하는 Deadline Task를 함께 관리합니다. 사용자 지정 태그로 할 일을 분류하고 Daily Task는 다음 날 또는 원하는 이후 날짜로 미룰 수 있습니다. Task Events로 복원한 고정 회고에 태그별 활동·미루기 분석을 제공하며 경험치 기록도 관리합니다. 앱 실행 시 샘플 데이터를 자동으로 넣지 않습니다.
+현재 구현 버전은 **v0.3.1**입니다. 날짜별 Daily Task와 완료 기한을 정하는 Deadline Task를 함께 관리합니다. 사용자 지정 태그로 할 일을 분류하고 Daily Task는 다음 날 또는 원하는 이후 날짜로 미룰 수 있습니다. Task Events로 복원한 고정 회고에 태그별 활동·미루기 분석을 제공하며 경험치 기록도 관리합니다. 앱 실행 시 샘플 데이터를 자동으로 넣지 않습니다.
 
-프로젝트 버전은 `v0.3.0`, 개발 브랜치는 `dev-v0.3.0`처럼 표기합니다. 버전별 변경 내역은 [Release Notes](#release-notes)에서 확인할 수 있습니다.
+프로젝트 버전은 `v0.3.1`, 개발 브랜치는 `dev-v0.3.1`처럼 표기합니다. 버전별 변경 내역은 [Release Notes](#release-notes)에서 확인할 수 있습니다.
 
 ## Features
 
@@ -28,7 +28,7 @@ FastAPI를 학습하면서 실제로 사용할 수 있는 앱을 만드는 것�
 - **나의 하루**에서 등록일부터 미완료 데드라인을 계속 확인하고, 완료한 항목은 서울 시간 기준 실제 완료일의 완료 목록에서 확인합니다. 날짜가 바뀌어도 같은 Task ID를 사용합니다.
 - D-Day는 서울 날짜를 기준으로 계산합니다. 4일 이상 남으면 기본 색, 1~3일은 주황, 당일은 강조, 기한을 넘기면 붉은색으로 표시합니다.
 - 과거 날짜의 데드라인은 그날 종료 시점의 이벤트를 복원한 읽기 전용 기록입니다. 기한을 옮기려면 데드라인 수정 화면을 사용합니다.
-- 일간·주간 달성률, 달력 배지, 회고 및 XP는 Daily Task를 기준으로 집계합니다.
+- 일간·주간 달성률과 달력 배지는 Daily Task 기준입니다. 회고에는 별도의 Deadline 기한 내 달성률을 제공하며, 두 유형의 최초 완료 XP는 같은 기본 지급량과 일일 상한을 공유합니다.
 
 ### Progress Tracking
 
@@ -49,9 +49,18 @@ FastAPI를 학습하면서 실제로 사용할 수 있는 앱을 만드는 것�
 
 이전 버전에서 이미 저장된 회고에는 새 분석을 소급 추가하지 않습니다. 분석이 없는 기존 회고와 기록 부족 기간은 실제 활동·미루기가 0인 기간과 구분하여 안내합니다.
 
+### Deadline Analytics
+
+- 일간·주간·월간 고정 회고에서 기한 내 달성률, 등록·완료 개수, 신규·미해결 기한 초과를 구분
+- 평균 조기 완료일, 기한 연장 횟수·누적 일수 및 당시 완료·기한 초과 목록
+- 역사적 태그별 Daily 달성률과 Deadline 기한 내 달성률 비교
+- 저장된 통계 기반의 규칙형 인사이트 최대 3개. 외부 LLM 호출 없음
+- 집계 대상 없음, 일부 이력 부족, 분석 기능 도입 전 Snapshot을 구분
+
 ### Growth System
 
-- Task 최초 추적 완료에 따른 XP, 확정 일일 달성률 보너스와 일일 상한
+- Daily·Deadline 최초 완료 XP와 공통 일일 상한. 확정 일일 달성률 보너스는 Daily 전용
+- Deadline은 설치 시 저장한 v0.3.1 정책 시작 이후 최초 완료에만 지급. 이전 완료와 취소 후 재완료는 소급 지급하지 않음
 - 누적 XP·현재 레벨·다음 레벨 진행률·지급 내역 조회
 - 반복 완료·재조회·서버 재시작에 따른 중복 지급 방지
 
@@ -192,7 +201,7 @@ docker compose -f compose.dev.yaml up -d --wait
 
 ### 업데이트 버전과 화면 확인
 
-실행 중인 기본 환경의 API 버전은 다음으로 확인합니다. 현재 버전은 `0.3.0`입니다.
+실행 중인 기본 환경의 API 버전은 다음으로 확인합니다. 현재 버전은 `0.3.1`입니다.
 
 ```bash
 docker compose exec -T backend python -c "from app.main import app; print(app.version)"
@@ -200,7 +209,7 @@ docker compose exec -T backend python -c "from app.main import app; print(app.ve
 
 개발 환경은 같은 명령에 `-f compose.dev.yaml`을 추가합니다. 브라우저에서 http://localhost:8080/openapi.json 또는 개발 서버의 http://localhost:8081/openapi.json 을 열어 응답의 `info.version`도 확인할 수 있습니다.
 
-업데이트 후 이미 열려 있던 화면은 새로고침하세요. 워크스페이스에서 **데드라인** 메뉴를 열어 새 화면을 확인할 수 있습니다.
+업데이트 후 이미 열려 있던 화면은 새로고침하세요. 워크스페이스에서 **나만의 회고**를 열어 신규 Snapshot의 Deadline 분석 영역을 확인할 수 있습니다. 기존 Snapshot에는 분석을 소급 추가하지 않습니다.
 
 **버전이 최신이어도 기존 회고의 분석은 그대로일 수 있습니다.** v0.2.3 이전 Snapshot에는 분석을 추가하거나 재생성하지 않습니다. 신규 Snapshot부터 분석을 저장하며, 태그·미루기 기록이 충분한 기간에만 수치를 제공합니다. Docker 재빌드나 브라우저 새로고침으로 기존 회고에 분석이 생기지는 않습니다. 자세한 기준은 [회고 분석과 기록 범위](#회고-분석과-기록-범위)를 참고하세요.
 
@@ -364,6 +373,8 @@ v0.2.3에서 새로 생성한 Snapshot은 `data.analysis`에 태그별 활동과
 | GET | `/api/growth/summary` | 누락 XP 동기화 후 누적 XP·레벨·다음 레벨 진행 상태·정책 |
 | GET | `/api/growth/history` | 누락 XP 동기화 후 지급 내역 |
 
+신규 회고에는 `data.deadline_analytics`가 추가됩니다. 기존 회고 API와 응답 필드는 유지하며, 이전 Snapshot에서는 해당 필드가 생략됩니다. 성장 API의 `policy`에는 Deadline XP 적용 시작 시각과 이벤트 ID 경계가 추가됩니다.
+
 회고 목록과 XP 내역은 `limit`(1~100), `offset`(0 이상)을 지원합니다. 잘못된 입력은 422, 없는 항목은 404, 과거 Task 상세 제한은 403, 저장소 오류는 503입니다. 도메인 오류는 `code`와 `detail`, 입력 검증 오류는 FastAPI의 `detail` 배열을 사용합니다. 회고 종류 없이 날짜만 요청하는 경우에는 문자열 `detail`과 422를 반환합니다.
 
 ## Database & Data Management
@@ -373,8 +384,9 @@ v0.2.3에서 새로 생성한 Snapshot은 `data.analysis`에 태그별 활동과
 | `tasks` | 현재 할 일 상태. 완료 체크 시 UTC 완료 시각을 저장하고 해제하면 null로 초기화 |
 | `tags`, `task_tags` | 재사용 태그와 Task–Tag 다대다 연결. 중복 이름·연결을 방지하며 Task 삭제 시 연결만 제거 |
 | `task_events` | 생성·수정·완료·해제·삭제·BASELINE의 전체 before/after 사본과 당시 태그 정보. 미루기는 `UPDATED`와 `change_reason=POSTPONED`로 구분하고 Task 삭제 후에도 유지하는 append-only 이력 |
-| `retrospective_snapshots` | 종류·기간·고정 통계·Task 사본·기간 XP와 신규 회고의 `data.analysis`. 같은 종류와 기간에는 하나만 저장하며 생성 후 변경하지 않음 |
+| `retrospective_snapshots` | 종류·기간·고정 통계·Task 사본·기간 XP와 신규 회고의 `data.analysis`·`data.deadline_analytics`. 같은 종류와 기간에는 하나만 저장하며 생성 후 변경하지 않음 |
 | `experience_grants` | XP Ledger. 지급 원인·Task/이벤트·귀속 날짜·지급량·고유 키를 보관하고 중복 지급 방지 |
+| `growth_policy` | Deadline XP 정책 시작 UTC 시각과 설치 당시 마지막 이벤트 ID. 재시작 후에도 소급 지급 방지 기준 유지 |
 | `history_coverage` | 신뢰할 수 있는 이력 추적 시작 시각. 활동 없음과 복원 불가를 구분하는 기준 |
 
 ### 날짜와 달성률
@@ -395,7 +407,7 @@ v0.2.3에서 새로 생성한 Snapshot은 `data.analysis`에 태그별 활동과
 | `unavailable` | 전체 기간이 추적 이전이라 정확한 복원 불가 |
 | `not_ended` | 아직 종료되지 않아 Snapshot을 생성하지 않음 |
 
-XP는 Task의 최초 추적 완료에 한 번 지급하고 완료 해제·삭제 시 회수하지 않습니다. BASELINE에서 이미 완료된 항목에는 과거 완료 보상을 추정하지 않습니다. 성장 API 조회와 새 Snapshot 생성 시 누락된 지급을 동기화합니다. 기본 누적 레벨 경계는 0 / 100 / 300 / 600 XP이며, 자세한 계산·중복 방지·보너스 귀속 규칙은 [v0.2.1 설계](docs/releases/v0.2.1.md)를 참고하세요.
+XP는 Task의 최초 추적 완료에 한 번 지급하고 완료 해제·삭제 시 회수하지 않습니다. BASELINE에서 이미 완료된 항목에는 과거 완료 보상을 추정하지 않습니다. 성장 API 조회와 새 Snapshot 생성 시 누락된 지급을 같은 직렬화 트랜잭션 안에서 동기화합니다. Deadline은 `growth_policy`의 시작 시각·이벤트 ID 이후 최초 완료만 대상입니다. 정책 이전 최초 완료는 취소·재완료해도 대상이 되지 않으며, 조기 완료 보너스나 초과 패널티는 없습니다. 기본 누적 레벨 경계는 0 / 100 / 300 / 600 XP이며, 자세한 계산·중복 방지·보너스 귀속 규칙은 [v0.2.1 설계](docs/releases/v0.2.1.md)를 참고하세요.
 
 태그 생성·지정·해제와 미루기 자체에는 XP를 지급하지 않습니다. 예전 이벤트와 Snapshot에 태그 정보가 없어도 조회·복원할 수 있으며 기존 기록을 현재 태그로 보충하거나 다시 계산하지 않습니다.
 
@@ -427,11 +439,17 @@ XP는 Task의 최초 추적 완료에 한 번 지급하고 완료 해제·삭제
 
 `tasks.task_type`으로 Daily와 Deadline을 구분합니다. `scheduled_date`와 `due_date` 중 유형에 해당하는 필드에만 날짜를 저장합니다. 기한 초과는 완료 여부와 서울 날짜로 계산합니다. 이전 이벤트의 유형이 생략되어 있으면 Daily로 해석합니다.
 
-기한 변경은 이벤트의 `change_reason=DEADLINE_CHANGE`와 전후 상태의 `due_date`에 남습니다. Task와 이벤트는 같은 트랜잭션에서 저장합니다. 완료한 데드라인의 완료 시각도 이력에 보관하여 후속 분석에 활용할 수 있습니다.
+기한 변경은 이벤트의 `change_reason=DEADLINE_CHANGE`와 전후 상태의 `due_date`에 남습니다. Task와 이벤트는 같은 트랜잭션에서 저장합니다. Deadline 분석은 현재 Task 테이블을 조회하지 않고 기간 종료 이전 이벤트에서 기한별 상태를 복원합니다.
+
+기한 내 달성률은 **기한 내 완료한 유효 기한 수 / 기간 내 도래한 유효 기한 수**입니다. 조기 완료도 기한이 도래한 기간의 비율에 반영합니다. 기한 당일까지의 완료는 정상이며, 주간·월간도 전체 도래 건수로 계산합니다. 완료한 작업 개수는 실제 완료 이벤트 시점의 고유 Task ID로 별도 집계합니다.
+
+기한 종료 전 변경은 기존 기한을 대체하고, 종료 후 변경은 과거 결과를 유지한 채 새 기한을 적용합니다. 완료 취소·삭제도 이미 확정된 기한 결과를 바꾸지 않습니다. 과거 날짜로 새 기한을 지정하면 실제 설정일에 반영하고 이전 기간의 초과 이력을 만들지 않습니다.
+
+신규 회고의 `data.deadline_analytics`에는 지표·완료 목록·기한 기록·신규 및 미해결 초과 목록·연장 내역·태그 통계·인사이트를 저장합니다. `FULL`은 충분한 이력, `PARTIAL`은 일부 이력 부족, `UNAVAILABLE`은 추적 전 기간입니다. 불완전한 기간은 수치를 null로 표시합니다. 기존 Snapshot은 수정하지 않습니다. 구체적인 예외 처리와 데이터 범위는 [v0.3.1 설계](docs/releases/v0.3.1.md)를 참고하세요.
 
 ### 마이그레이션과 백업
 
-Alembic `0001`은 Task, `0002`는 Task Events와 기존 Task의 BASELINE, `0003`은 Snapshot·XP 원장·추적 시작 정보를 구성합니다. `0004`는 태그·연결 테이블과 이벤트 변경 사유를 추가했습니다. 최신 `0005`는 Task 유형과 완료 기한을 추가하고 기존 Task를 Daily로 분류합니다. Task ID, 태그 연결, 완료 기록과 기존 이벤트·회고·XP를 보존합니다. DB 스키마는 Alembic으로 관리합니다. 변경 전에는 대상 DB를 백업하세요. downgrade는 이력 테이블을 제거할 수 있으므로 일반 종료에 사용하지 않습니다. 상세한 보존 정책은 [v0.2.2 마이그레이션](docs/releases/v0.2.2.md#database--migration)에 기록했습니다.
+Alembic `0001`은 Task, `0002`는 Task Events와 기존 Task의 BASELINE, `0003`은 Snapshot·XP 원장·추적 시작 정보를 구성합니다. `0004`는 태그·연결 테이블과 이벤트 변경 사유를 추가했습니다. `0005`는 Task 유형과 완료 기한을 추가하고 기존 Task를 Daily로 분류합니다. 최신 `0006`은 Deadline XP의 영구 정책 시작 정보를 저장하는 `growth_policy` 한 행을 추가합니다. 기존 테이블은 변경하지 않습니다. Deadline 이력이 있는 DB의 `0006` downgrade는 소급 지급 기준을 잃지 않도록 거부합니다. Task ID, 태그 연결, 완료 기록과 기존 이벤트·회고·XP를 보존합니다. DB 스키마는 Alembic으로 관리합니다. 변경 전에는 대상 DB를 백업하세요. downgrade는 이력 테이블을 제거할 수 있으므로 일반 종료에 사용하지 않습니다. 상세한 보존 정책은 [v0.2.2 마이그레이션](docs/releases/v0.2.2.md#database--migration)에 기록했습니다.
 
 v0.3.0 스키마 검증과 데이터 보존 방식은 [패치노트](docs/releases/v0.3.0.md#database--api-changes)를 참고하세요.
 
@@ -492,7 +510,7 @@ uv run alembic check
 docker compose -f compose.dev.yaml exec -T backend alembic check
 ```
 
-버전별 검증 결과와 상세 시나리오는 [v0.3.0 패치노트](docs/releases/v0.3.0.md#testing)를 참고하세요.
+버전별 검증 결과와 상세 시나리오는 [v0.3.1 패치노트](docs/releases/v0.3.1.md#testing)를 참고하세요.
 
 ## Release Notes
 
@@ -504,13 +522,14 @@ docker compose -f compose.dev.yaml exec -T backend alembic check
 | [v0.2.2](docs/releases/v0.2.2.md) | 사용자 지정 태그, 다음 날로 미루기, 태그·예정 날짜 이력과 기존 회고·XP 호환성 |
 | [v0.2.3](docs/releases/v0.2.3.md) | 태그별 회고 분석, 미루기 3개 지표, 날짜 지정 팝오버와 API, 기존 Snapshot 호환성 |
 | [v0.3.0](docs/releases/v0.3.0.md) | 데드라인과 나의 하루 연동, 서울 기준 D-Day, Task 유형 및 기한 변경 이력 |
+| [v0.3.1](docs/releases/v0.3.1.md) | Deadline 회고·기한별 역사 복원·태그 비교·규칙형 인사이트·소급 없는 최초 완료 XP |
 
 ## Roadmap
 
 | 버전 | 목표 | 상태 |
 |---|---|---|
 | v0.3.0 | Deadline Management | 구현 |
-| v0.3.1 | Deadline Analytics & XP | 예정 |
+| v0.3.1 | Deadline Analytics & XP | 구현 |
 | v0.3.2 | Daily Task와 Deadline 계층 연결 | 예정 |
 | v1.0.0 | Forest & Ocean 성장 시각화 | 장기 계획 |
 

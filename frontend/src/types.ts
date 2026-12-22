@@ -96,6 +96,7 @@ export interface Retrospective {
     recording_started_at: string
     xp_policy: Record<string, unknown>
     analysis?: RetrospectiveAnalysis | null
+    deadline_analytics?: DeadlineAnalytics | null
   }
 }
 export interface RetrospectiveList {
@@ -124,3 +125,35 @@ export interface ExperienceGrant {
   policy_version: string
 }
 export interface GrowthHistory { items: ExperienceGrant[]; total: number }
+
+
+export interface DeadlineSummary {
+  registered: number | null; completed: number | null; due_occurrences: number | null
+  on_time: number | null; on_time_rate: number | null; new_overdue: number | null
+  unresolved_overdue: number | null; average_early_days: number | null
+  extension_count: number | null; extension_days: number | null
+}
+export interface DeadlineOccurrence {
+  occurrence_id: string; task_id: number; set_at: string; due_date: string; closed_at: string
+  attribution_date: string; result: 'on_time' | 'overdue'; completed_at: string | null
+  early_days: number | null; title: string; tags: Tag[]
+}
+export interface DeadlineTagStatistics extends AnalysisTag {
+  registered: number; completed: number; due_occurrences: number; on_time: number
+  on_time_rate: number | null; new_overdue: number; average_early_days: number | null
+  extension_count: number; extension_days: number
+}
+export interface DeadlineAnalytics {
+  schema_version: 'v0.3.1'
+  data_status: 'FULL' | 'PARTIAL' | 'UNAVAILABLE'
+  coverage: { recording_started_at: string; incomplete_task_ids: number[] }
+  summary: DeadlineSummary
+  completed_tasks: { task_id: number; event_id: number; title: string; tags: Tag[]; due_date: string
+    completed_at: string; early_days: number; result: 'on_time' | 'late'; final_state: 'completed' | 'incomplete' | 'deleted' }[]
+  occurrences: DeadlineOccurrence[]
+  overdue_occurrences: DeadlineOccurrence[]
+  unresolved_overdue_tasks: Task[]
+  extension_summary: { task_id: number; event_id: number; occurred_at: string; before_date: string; after_date: string; days: number; tags: Tag[] }[]
+  tag_statistics: DeadlineTagStatistics[]
+  insights: string[]
+}

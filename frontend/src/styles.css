@@ -1882,3 +1882,26 @@ textarea {
   .deadline-counts > div { padding: 12px; }
   .deadline-list { padding: 16px; }
 }
+
+/* Deadline reviews share the existing panels and tag colors. */
+.deadline-retrospective { display: grid; gap: 22px; min-width: 0; margin-top: 22px; }
+.deadline-retrospective > .snapshot-task-grid { margin-top: 0; }
+.deadline-review-primary, .deadline-review-secondary { display: grid; gap: 18px; margin: 24px 0; }
+.deadline-review-primary { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.deadline-review-secondary { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.deadline-review-primary dt, .deadline-review-secondary dt { font-size: 13px; opacity: .72; }
+.deadline-review-primary dd { margin: 8px 0; font-size: clamp(20px, 3vw, 30px); font-weight: 650; }
+.deadline-review-primary small { font-size: 12px; font-weight: 400; }
+.deadline-review-secondary dd { margin: 8px 0; font-size: 18px; }
+.deadline-review-list li > div { min-width: 0; overflow-wrap: anywhere; }
+.deadline-result-on-time { color: #64875c; font-size: 13px; }
+.deadline-result-late { color: #ac6555; font-size: 13px; }
+.deadline-table-scroll { max-width: 100%; overflow-x: auto; margin-top: 18px; }
+.deadline-tag-table { width: 100%; border-collapse: collapse; font-size: 13px; text-align: left; }
+.deadline-tag-table caption { text-align: left; padding-bottom: 12px; opacity: .7; }
+.deadline-tag-table th, .deadline-tag-table td { padding: 12px 10px; border-bottom: 1px solid rgba(128,128,128,.16); white-space: nowrap; }
+.deadline-insights { padding-left: 20px; display: grid; gap: 14px; line-height: 1.65; }
+@media (max-width: 700px) {
+  .deadline-review-primary { grid-template-columns: 1fr; }
+  .deadline-review-secondary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

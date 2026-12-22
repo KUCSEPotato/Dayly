@@ -5,6 +5,7 @@ from pydantic import BaseModel, ConfigDict
 
 from app.core.periods import PeriodKind
 from app.schemas.task import TaskRead
+from app.schemas.deadline_analytics import DeadlineAnalytics
 
 SnapshotStatus = Literal["ready", "no_activity", "partial", "unavailable"]
 
@@ -81,6 +82,7 @@ class SnapshotData(BaseModel):
     recording_started_at: datetime
     xp_policy: dict
     analysis: RetrospectiveAnalysis | None = None
+    deadline_analytics: DeadlineAnalytics | None = None
 
 
 class SnapshotRead(BaseModel):

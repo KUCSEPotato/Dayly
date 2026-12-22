@@ -31,3 +31,19 @@ class ExperienceGrant(Base):
 @event.listens_for(ExperienceGrant, "before_delete")
 def protect_grant(mapper, connection, target):
     raise ValueError("Experience grants are immutable")
+
+
+class GrowthPolicy(Base):
+    """Installation-specific cutover, persisted across restarts and config changes."""
+    __tablename__ = "growth_policy"
+    __table_args__ = (CheckConstraint("id = 1", name="ck_growth_policy_singleton"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    deadline_started_at: Mapped[datetime] = mapped_column(UTCDateTime())
+    deadline_after_event_id: Mapped[int] = mapped_column()
+
+
+@event.listens_for(GrowthPolicy, "before_update")
+@event.listens_for(GrowthPolicy, "before_delete")
+def protect_policy(mapper, connection, target):
+    raise ValueError("Growth policy cutover is immutable")

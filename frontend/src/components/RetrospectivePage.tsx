@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { BookOpen, Check, ChevronLeft, ChevronRight, Circle, Clock3, LoaderCircle, RefreshCw, Sparkles } from 'lucide-react'
 import { api } from '../lib/api'
 import { TaskTags } from './TaskTags'
+import { DeadlineRetrospective } from './DeadlineRetrospective'
 import { RetrospectiveAnalysis } from './RetrospectiveAnalysis'
 import { addDays, asDate, formatDay, rateLabel, seoulToday } from '../lib/dates'
 import type { RetrospectiveKind, RetrospectiveList, Task } from '../types'
@@ -60,9 +61,9 @@ export function RetrospectivePage({ kind, onKindChange }: { kind: RetrospectiveK
       {status === 'not_ended' && <div className="panel feature-empty"><Clock3 /><h2>아직 끝나지 않은 기간이에요</h2><p>기간이 완전히 종료된 후 고정 회고를 확인할 수 있어요.</p></div>}
       {status === 'unavailable' && <div className="coverage-notice" role="status"><BookOpen size={20} /><div><strong>기록 복원 불가</strong><p>변경 이력을 추적하기 전의 기간이에요. 활동이 없었던 기간과는 달라요.</p></div></div>}
       {status === 'partial' && <div className="coverage-notice" role="status"><BookOpen size={20} /><div><strong>일부 기록만 확인 가능</strong><p>이력 추적을 시작한 뒤의 기록만 포함되어 있어요. 전체 달성률로 해석하지 말아 주세요.</p></div></div>}
-      {status === 'no_activity' && <div className="panel feature-empty"><BookOpen /><h2>활동 기록 없음</h2><p>아직 작성된 회고가 없어요. 할 일을 정리하고 하루를 보내면 첫 번째 회고가 만들어져요.</p></div>}
+      {status === 'no_activity' && <div className="panel feature-empty"><BookOpen /><h2>활동 기록 없음</h2><p>이 기간에 예정된 Daily Task가 없어요. 데드라인 분석은 아래에서 별도로 확인할 수 있어요.</p></div>}
       {snapshot && <>
-        <section className="panel retrospective-overview" aria-label="고정 회고 요약"><div className="snapshot-tag"><Clock3 size={13} />확정된 {labels[kind]} 기록</div>
+        <section className="panel retrospective-overview" aria-label="고정 회고 요약"><span className="eyebrow">DAILY TASK REVIEW</span><div className="snapshot-tag"><Clock3 size={13} />확정된 {labels[kind]} 기록</div>
           <h2>{status === 'unavailable' ? '이 기간의 정확한 활동은 알 수 없어요.' : `총 ${snapshot.total}개의 할 일 중 ${snapshot.completed}개를 완료했어요.`}</h2>
           <div className="retrospective-metrics"><div><span>최종 달성률{status === 'partial' ? ' · 일부 기록' : ''}</span><strong>{status === 'unavailable' ? '복원 불가' : status === 'partial' && rate === null ? '일부 기록' : rateLabel(rate)}</strong></div>
             <div><span>완료 / 전체</span><strong>{snapshot.completed ?? '—'} <small>/ {snapshot.total ?? '—'}</small></strong></div>
@@ -83,6 +84,7 @@ export function RetrospectivePage({ kind, onKindChange }: { kind: RetrospectiveK
           </section>
           <div className="snapshot-task-grid"><SnapshotTasks tasks={snapshot.data.completed_tasks} completed /><SnapshotTasks tasks={snapshot.data.incomplete_tasks} completed={false} /></div>
         </>}
+        <DeadlineRetrospective analysis={snapshot.data.deadline_analytics} daily={snapshot.data.analysis} />
       </>}
     </>}
   </div>

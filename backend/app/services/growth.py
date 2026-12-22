@@ -7,7 +7,7 @@ from sqlalchemy import func, select
 from app.core.clock import as_utc, seoul_day_bounds
 from app.core.config import Settings, get_settings
 from app.core.task_types import TaskType
-from app.models import ExperienceGrant, TaskEvent
+from app.models import ExperienceGrant, GrowthPolicy, TaskEvent
 from app.schemas.growth import GrowthHistory, GrowthSummary
 from app.services.retrospective_aggregation import RetrospectiveAggregator
 from app.services.transactions import write_transaction
@@ -24,7 +24,9 @@ class GrowthService:
 
     @property
     def policy(self) -> dict:
-        return {"version": "v0.2.1-provisional", "task_points": self.settings.xp_task_points,
+        cutover = self.session.get(GrowthPolicy, 1)
+        return {"version": "v0.3.1", "deadline_started_at": cutover.deadline_started_at.isoformat(),
+                "deadline_after_event_id": cutover.deadline_after_event_id, "task_points": self.settings.xp_task_points,
                 "daily_cap": self.settings.xp_daily_cap, "bonus_half": self.settings.xp_bonus_half,
                 "bonus_full": self.settings.xp_bonus_full, "level_step": self.settings.xp_level_step,
                 "clawback": False}
@@ -51,21 +53,33 @@ class GrowthService:
             keys.add(key)
             budgets[day] += amount
 
+        cutover = self.session.get(GrowthPolicy, 1)
+        # Installation history is ineligible even if an imported old event has a
+        # future timestamp. This is policy eligibility, never retrospective replay.
         seen = set()
+        for event in self.session.scalars(select(TaskEvent).where(
+                TaskEvent.id <= cutover.deadline_after_event_id,
+                TaskEvent.event_type.in_(["COMPLETED", "BASELINE"]))):
+            state = event.after_state
+            if state and state.get("task_type") == TaskType.DEADLINE and state["is_completed"]:
+                seen.add(event.task_id)
         candidate_days = set()
         events = list(self.session.scalars(select(TaskEvent).where(TaskEvent.occurred_at < self.now)
                                           .order_by(TaskEvent.occurred_at, TaskEvent.id)))
         for event in events:
             state = event.after_state or event.before_state
-            if state.get("task_type", TaskType.DAILY) != TaskType.DAILY:
-                continue
-            for state in (event.before_state, event.after_state):
-                if state:
-                    candidate_days.add(date.fromisoformat(state["scheduled_date"]))
+            is_deadline = state.get("task_type", TaskType.DAILY) == TaskType.DEADLINE
+            if not is_deadline:
+                for state in (event.before_state, event.after_state):
+                    if state:
+                        candidate_days.add(date.fromisoformat(state["scheduled_date"]))
             if event.event_type == "BASELINE" and event.after_state["is_completed"]:
                 seen.add(event.task_id)  # No invented pre-baseline completion reward.
             if event.event_type == "COMPLETED" and event.task_id not in seen:
                 seen.add(event.task_id)
+                if is_deadline and (event.occurred_at < cutover.deadline_started_at
+                                    or event.id <= cutover.deadline_after_event_id):
+                    continue  # Consumes first completion even without a grant.
                 day = event.occurred_at.astimezone(ZoneInfo("Asia/Seoul")).date()
                 award(f"task:{event.task_id}:first", "TASK_COMPLETED", day, event.occurred_at,
                       self.settings.xp_task_points, event.task_id, event.id)

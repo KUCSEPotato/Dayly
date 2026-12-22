@@ -8,6 +8,7 @@ from app.schemas.task import TaskRead
 from app.services.statistics import completion_rate
 from app.services.task_history import TaskHistoryService
 from app.services.retrospective_analysis import RetrospectiveAnalysisService
+from app.services.deadline_analytics import DeadlineAnalyticsService
 
 
 class RetrospectiveAggregator:
@@ -28,7 +29,7 @@ class RetrospectiveAggregator:
         from app.core.clock import seoul_day_bounds
         start, end = seoul_day_bounds(day)
         coverage = "unavailable" if end <= self.started_at else "partial" if start < self.started_at else "complete"
-        tasks = [] if coverage == "unavailable" else [task for task in self.history.reconstruct(end) if task.task_type == TaskType.DAILY and task.scheduled_date == day]
+        tasks = [] if coverage == "unavailable" else [task for task in self.history.reconstruct(end, task_type=TaskType.DAILY) if task.scheduled_date == day]
         completed = [task for task in tasks if task.is_completed]
         incomplete = [task for task in tasks if not task.is_completed]
         known = coverage != "unavailable"
@@ -67,12 +68,14 @@ class RetrospectiveAggregator:
                       for start, counts in sorted(weeks.items())]
         best = max(known, key=lambda item: item["completed"], default=None)
         best_week = max(week_stats, key=lambda item: item["completed"], default=None)
+        events = self.history.events_before(period.end_at)
         return {
             "status": status, "total": total if known else None,
             "completed": completed if known else None, "incomplete": total - completed if known else None,
             "completion_rate": completion_rate(completed, total) if known else None,
             "data": {
-                "analysis": RetrospectiveAnalysisService(self.history, self.started_at).build(period, days),
+                "deadline_analytics": DeadlineAnalyticsService(self.history, self.started_at).build(period, events),
+                "analysis": RetrospectiveAnalysisService(self.history, self.started_at).build(period, days, events),
                 "completed_tasks": [task for day in days for task in day["completed_tasks"]],
                 "incomplete_tasks": [task for day in days for task in day["incomplete_tasks"]],
                 "days": [{key: value for key, value in day.items() if not key.endswith("_tasks")} for day in days],
