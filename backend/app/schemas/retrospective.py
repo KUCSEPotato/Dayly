@@ -72,6 +72,7 @@ class RetrospectiveAnalysis(BaseModel):
 
 
 class SnapshotData(BaseModel):
+    persistent_completed_tasks: list[TaskRead] | None = None
     completed_tasks: list[TaskRead]
     incomplete_tasks: list[TaskRead]
     days: list[RetrospectiveDay]

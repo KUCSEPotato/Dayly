@@ -29,7 +29,7 @@ export function TaskList(props: Props) {
     {[{ label: '해야 할 일', items: pending }, { label: '기한까지 해야 할 일', items: openDeadlines }, { label: '완료한 일', items: completed }].map(group => group.items.length > 0 && <div key={group.label}>
       <h3 className="task-group-title">{group.label}<span>{group.items.length}</span></h3>
       <ul>{group.items.map(task => <TaskItem key={task.id} task={task} busy={busy} deadlineDay={date}
-        readOnly={task.task_type === 'deadline' && date < today} onToggle={props.onToggle} onEdit={props.onEdit}
+        readOnly={(task.task_type === 'deadline' || task.scheduled_date === null) && date < today} onToggle={props.onToggle} onEdit={props.onEdit}
         onDelete={props.onDelete} onPostpone={props.onPostpone} />)}</ul>
     </div>)}
     {pending.length === 0 && openDeadlines.length === 0 && completed.length > 0 && !restricted &&

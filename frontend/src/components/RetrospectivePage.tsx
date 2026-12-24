@@ -84,6 +84,7 @@ export function RetrospectivePage({ kind, onKindChange }: { kind: RetrospectiveK
           </section>
           <div className="snapshot-task-grid"><SnapshotTasks tasks={snapshot.data.completed_tasks} completed /><SnapshotTasks tasks={snapshot.data.incomplete_tasks} completed={false} /></div>
         </>}
+        {Boolean(snapshot.data.persistent_completed_tasks?.length) && <section className="panel retrospective-tasks" style={{marginTop: 22}}><h2>완료한 지속형 작업</h2><ul>{snapshot.data.persistent_completed_tasks!.map(task => <li key={task.id}><div><TaskTags tags={task.tags} /><strong>{task.title}</strong><p>실제 완료 {new Date(task.completed_at!).toLocaleDateString('ko-KR', {timeZone: 'Asia/Seoul'})} · Daily 달성률 제외</p></div></li>)}</ul></section>}
         <DeadlineRetrospective analysis={snapshot.data.deadline_analytics} daily={snapshot.data.analysis} />
       </>}
     </>}

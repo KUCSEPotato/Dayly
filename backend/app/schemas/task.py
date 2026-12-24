@@ -1,5 +1,5 @@
 from datetime import date, datetime
-from typing import Annotated
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, StringConstraints, model_validator
 
@@ -36,11 +36,14 @@ class TaskCreate(BaseModel):
     scheduled_date: date | None = None
     due_date: DueDate | None = None
     tag_ids: list[TagId] = Field(default_factory=list)
+    parent_task_id: int | None = Field(default=None, gt=0)
+    confirm_parent_change: bool = False
+    deadline_action: Literal["allow", "extend"] | None = None
 
     @model_validator(mode="after")
     def validate_dates(self):
         if self.task_type == TaskType.DAILY:
-            if self.scheduled_date is None or self.due_date is not None:
+            if self.due_date is not None:
                 raise ValueError("일일 할 일에는 예정 날짜만 입력해 주세요.")
         elif self.due_date is None or self.scheduled_date is not None:
             raise ValueError("데드라인에는 완료 기한만 입력해 주세요.")
@@ -50,6 +53,9 @@ class TaskCreate(BaseModel):
 class TaskUpdate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
+    parent_task_id: int | None = Field(default=None, gt=0)
+    confirm_parent_change: bool = False
+    deadline_action: Literal["allow", "extend"] | None = None
     title: Title | None = None
     description: Description | None = None
     scheduled_date: date | None = None
@@ -61,7 +67,7 @@ class TaskUpdate(BaseModel):
     def validate_patch(self):
         if not self.model_fields_set:
             raise ValueError("수정할 필드를 하나 이상 입력해 주세요.")
-        for field in ("title", "scheduled_date", "due_date", "is_completed", "tag_ids"):
+        for field in ("title", "due_date", "is_completed", "tag_ids"):
             if field in self.model_fields_set and getattr(self, field) is None:
                 raise ValueError(f"{field}에는 null을 사용할 수 없습니다.")
         return self
@@ -70,6 +76,7 @@ class TaskUpdate(BaseModel):
 class TaskRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
+    parent_task_id: int | None = None
     id: int
     title: str
     description: str | None
@@ -86,6 +93,7 @@ class TaskRead(BaseModel):
 class TaskPostpone(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
+    deadline_action: Literal["allow", "extend"] | None = None
     target_date: date | None = None
 
     @model_validator(mode="after")
@@ -93,3 +101,11 @@ class TaskPostpone(BaseModel):
         if "target_date" in self.model_fields_set and self.target_date is None:
             raise ValueError("target_date에는 null을 사용할 수 없습니다.")
         return self
+
+
+class TaskView(TaskRead):
+    parent_title: str | None = None
+    parent_due_date: date | None = None
+    total_subtasks: int = 0
+    completed_subtasks: int = 0
+    progress_percent: float | None = None

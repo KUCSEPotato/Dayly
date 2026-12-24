@@ -69,11 +69,18 @@ class RetrospectiveAggregator:
         best = max(known, key=lambda item: item["completed"], default=None)
         best_week = max(week_stats, key=lambda item: item["completed"], default=None)
         events = self.history.events_before(period.end_at)
+        persistent_completed = {}
+        for event in events:
+            state = event.after_state
+            if (period.start_at <= event.occurred_at and event.event_type == "COMPLETED" and state
+                    and state.get("task_type", "daily") == "daily" and state.get("scheduled_date") is None):
+                persistent_completed.setdefault(event.task_id, state)
         return {
             "status": status, "total": total if known else None,
             "completed": completed if known else None, "incomplete": total - completed if known else None,
             "completion_rate": completion_rate(completed, total) if known else None,
             "data": {
+                "persistent_completed_tasks": list(persistent_completed.values()),
                 "deadline_analytics": DeadlineAnalyticsService(self.history, self.started_at).build(period, events),
                 "analysis": RetrospectiveAnalysisService(self.history, self.started_at).build(period, days, events),
                 "completed_tasks": [task for day in days for task in day["completed_tasks"]],

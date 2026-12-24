@@ -29,26 +29,31 @@ def test_upgrade_preserves_v030_data_snapshots_and_cutover(tmp_path, monkeypatch
     old = datetime(2026, 11, 2, 1, tzinfo=UTC)
     try:
         command.upgrade(config, "0005")
+        import json
+        from types import SimpleNamespace
+        state = dict(id=1, title="기존 완료", description=None, task_type="deadline", scheduled_date=None,
+                     due_date="2026-11-03", tags=[], is_completed=False, completed_at=None,
+                     created_at=old.isoformat(), updated_at=old.isoformat())
+        completed = {**state, "is_completed": True, "completed_at": old.isoformat()}
+        daily = {**state, "id": 2, "task_type": "daily", "due_date": None, "scheduled_date": "2026-11-02"}
+        done_daily = {**daily, "is_completed": True, "completed_at": old.isoformat()}
+        with engine.begin() as connection:
+            for row in (completed, done_daily):
+                connection.execute(text("INSERT INTO tasks (id,title,task_type,scheduled_date,due_date,is_completed,created_at,updated_at,completed_at) VALUES (:id,:title,:task_type,:scheduled_date,:due_date,1,:at,:at,:at)"), {**row, "at": old.replace(tzinfo=None).isoformat(' ')})
+            for idx, (before, after) in enumerate([(None,state),(state,completed),(None,daily),(daily,done_daily)],1):
+                connection.execute(text("INSERT INTO task_events (id,task_id,event_type,before_state,after_state,occurred_at) VALUES (:id,:tid,:kind,:before,:after,:at)"), dict(id=idx,tid=after['id'],kind='CREATED' if before is None else 'COMPLETED',before=json.dumps(before) if before else None,after=json.dumps(after),at=old.replace(tzinfo=None).isoformat(' ')))
+            connection.execute(text("INSERT INTO experience_grants (dedup_key,task_id,amount,reason,earned_date,occurred_at,created_at,policy_version) VALUES ('task:2:first',2,10,'TASK_COMPLETED','2026-11-02',:at,:at,'v0.2.1-provisional')"), {'at':old.replace(tzinfo=None).isoformat(' ')})
         with Session(engine, expire_on_commit=False) as session:
-            tag = TagService(session).create(TagCreate(name="기존 태그"))
-            with patch("app.services.tasks.utc_now", return_value=old):
-                service = TaskService(session, date(2026, 11, 2))
-                task = service.create(TaskCreate(title="기존 완료", task_type="deadline", due_date=date(2026, 11, 3), tag_ids=[tag.id]))
-                task_id = task.id
-                service.update(task_id, TaskUpdate(is_completed=True))
-                daily = service.create(TaskCreate(title="기존 Daily", scheduled_date=date(2026, 11, 2)))
-                service.update(daily.id, TaskUpdate(is_completed=True))
-            values = RetrospectiveAggregator(session).aggregate(resolve_period(PeriodKind.DAILY, date(2026, 11, 4), date(2026, 11, 2)))
-            del values["data"]["deadline_analytics"]
-            values["data"].update(activity={"unique_completed_tasks": 1, "task_ids": [daily.id]}, xp_policy={"version": "v0.2.1-provisional"})
-            snap = RetrospectiveSnapshot(kind="daily", period_start=date(2026, 11, 2), period_end=date(2026, 11, 3), created_at=old + timedelta(days=2), xp_total=10, **values)
-            session.add(snap)
-            session.add(ExperienceGrant(dedup_key=f"task:{daily.id}:first", task_id=daily.id, amount=10,
-                reason="TASK_COMPLETED", earned_date=date(2026, 11, 2), occurred_at=old, created_at=old, policy_version="v0.2.1-provisional"))
-            session.commit()
-            frozen = SnapshotRead.model_validate(snap).model_dump(mode="json", exclude_unset=True)
+            values = RetrospectiveAggregator(session).aggregate(resolve_period(PeriodKind.DAILY, date(2026,11,4),date(2026,11,2)))
+            del values['data']['deadline_analytics']
+            values['data'].update(activity={'unique_completed_tasks':1,'task_ids':[2]},xp_policy={'version':'v0.2.1-provisional'})
+            snap = RetrospectiveSnapshot(kind='daily',period_start=date(2026,11,2),period_end=date(2026,11,3),created_at=old+timedelta(days=2),xp_total=10,**values)
+            session.add(snap); session.commit()
+            frozen = SnapshotRead.model_validate(snap).model_dump(mode='json',exclude_unset=True)
+        task_id = 1
         with engine.connect() as connection:
             names = [name for name in inspect(connection).get_table_names() if name != "alembic_version"]
+            columns = {name: [column["name"] for column in inspect(connection).get_columns(name)] for name in names}
             before = {name: connection.execute(text(f"SELECT * FROM {name}")).all() for name in names}
         earliest = datetime.now(UTC)
         command.upgrade(config, "head")
@@ -56,7 +61,7 @@ def test_upgrade_preserves_v030_data_snapshots_and_cutover(tmp_path, monkeypatch
         command.check(config)
         with engine.connect() as connection:
             for name in names:
-                assert connection.execute(text(f"SELECT * FROM {name}")).all() == before[name]
+                assert connection.execute(text(f"SELECT {','.join(columns[name])} FROM {name}")).all() == before[name]
             assert connection.exec_driver_sql("PRAGMA integrity_check").scalar() == "ok"
             assert connection.exec_driver_sql("PRAGMA foreign_key_check").all() == []
         with Session(engine, expire_on_commit=False) as session:
