@@ -71,7 +71,7 @@ class GrowthService:
             is_deadline = state.get("task_type", TaskType.DAILY) == TaskType.DEADLINE
             if not is_deadline:
                 for state in (event.before_state, event.after_state):
-                    if state:
+                    if state and state.get("scheduled_date"):
                         candidate_days.add(date.fromisoformat(state["scheduled_date"]))
             if event.event_type == "BASELINE" and event.after_state["is_completed"]:
                 seen.add(event.task_id)  # No invented pre-baseline completion reward.

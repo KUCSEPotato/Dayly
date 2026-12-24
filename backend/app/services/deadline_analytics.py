@@ -75,7 +75,7 @@ class DeadlineAnalyticsService:
             for index, event in enumerate(chain):
                 if index > 0 and (event.event_type == "CREATED" or previous is None):
                     good = False
-                if event.before_state != previous:
+                if ({"parent_task_id": None, **event.before_state} if event.before_state else None) != ({"parent_task_id": None, **previous} if previous else None):
                     good = False
                 for state in (event.before_state, event.after_state):
                     if state is not None:

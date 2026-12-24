@@ -77,7 +77,7 @@ def test_delete_removes_row_and_aggregates(client, database):
 @pytest.mark.parametrize("payload", [
     {"title": ""}, {"title": " \t\n "}, {"title": "x" * 201},
     {"description": "x" * 5001}, {"scheduled_date": "2026-02-30"},
-    {"scheduled_date": None}, {"is_completed": True}, {"unknown": "field"},
+     {"is_completed": True}, {"unknown": "field"},
 ])
 def test_create_rejects_invalid_input(client, payload):
     response = client.post("/api/tasks", json={"title": "할 일", "scheduled_date": "2026-11-02", **payload})
@@ -86,7 +86,7 @@ def test_create_rejects_invalid_input(client, payload):
 
 
 @pytest.mark.parametrize("payload", [
-    {}, {"title": None}, {"title": "  "}, {"scheduled_date": None},
+    {}, {"title": None}, {"title": "  "},
     {"is_completed": None}, {"completed_at": "2026-11-02T00:00:00Z"},
 ])
 def test_patch_rejects_invalid_input_without_changing_task(client, payload):

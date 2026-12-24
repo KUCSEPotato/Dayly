@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react'
+import { Subtasks } from './Subtasks'
+import { Fragment, useEffect, useState } from 'react'
 import { Plus, RefreshCw } from 'lucide-react'
 import { api } from '../lib/api'
 import type { Task } from '../types'
@@ -8,13 +9,14 @@ interface Props {
   today: string
   revision: number
   busy: boolean
+  onChange: () => void
   onAdd: () => void
   onEdit: (task: Task) => void
   onToggle: (task: Task) => void
   onDelete: (task: Task) => void
 }
 
-export function DeadlinePage({ today, revision, busy, onAdd, onEdit, onToggle, onDelete }: Props) {
+export function DeadlinePage({ today, revision, busy, onChange, onAdd, onEdit, onToggle, onDelete }: Props) {
   const [tasks, setTasks] = useState<Task[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -22,7 +24,7 @@ export function DeadlinePage({ today, revision, busy, onAdd, onEdit, onToggle, o
 
   useEffect(() => {
     const controller = new AbortController()
-    setLoading(true)
+    if (!tasks.length) setLoading(true)
     setError(null)
     api.deadlines(undefined, controller.signal).then(result => {
       if (!controller.signal.aborted) setTasks(result)
@@ -38,7 +40,7 @@ export function DeadlinePage({ today, revision, busy, onAdd, onEdit, onToggle, o
   const active = tasks.filter(task => !task.is_completed && task.due_date! >= today)
   const completed = tasks.filter(task => task.is_completed)
   const renderItems = (items: Task[]) => <ul>{items.map(task =>
-    <TaskItem key={task.id} task={task} deadlineDay={today} busy={busy || loading} onEdit={onEdit} onToggle={onToggle} onDelete={onDelete} />)}</ul>
+    <Fragment key={task.id}><TaskItem task={task} deadlineDay={today} busy={busy || loading} onEdit={onEdit} onToggle={onToggle} onDelete={onDelete} /><Subtasks parent={task} today={today} refresh={() => { setRetry(value => value + 1); onChange() }} /></Fragment>)}</ul>
 
   return <div className="deadline-page">
     <header className="section-heading deadline-header">

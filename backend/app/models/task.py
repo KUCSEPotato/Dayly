@@ -1,6 +1,6 @@
 from datetime import UTC, date, datetime
 
-from sqlalchemy import Boolean, CheckConstraint, Date, DateTime, String, Text
+from sqlalchemy import Boolean, CheckConstraint, Date, DateTime, ForeignKey, String, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.types import TypeDecorator
 
@@ -38,15 +38,17 @@ class Task(Base):
             name="ck_tasks_completion_consistent",
         ),
         CheckConstraint(
-            "(task_type = 'daily' AND scheduled_date IS NOT NULL AND due_date IS NULL) OR "
+            "(task_type = 'daily' AND due_date IS NULL) OR "
             "(task_type = 'deadline' AND scheduled_date IS NULL AND due_date IS NOT NULL)",
             name="ck_tasks_type_dates",
         ),
+        CheckConstraint("parent_task_id IS NULL OR (task_type = 'daily' AND parent_task_id != id)", name="ck_tasks_parent"),
         # A deleted task ID must never refer to a different task in the event log.
         {"sqlite_autoincrement": True},
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
+    parent_task_id: Mapped[int | None] = mapped_column(ForeignKey("tasks.id", ondelete="RESTRICT"), index=True)
     title: Mapped[str] = mapped_column(String(200))
     description: Mapped[str | None] = mapped_column(Text)
     task_type: Mapped[TaskType] = mapped_column(String(8), default=TaskType.DAILY, server_default="daily")

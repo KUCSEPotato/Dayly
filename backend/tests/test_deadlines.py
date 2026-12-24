@@ -30,7 +30,7 @@ def test_deadline_crud_and_events_reuse_task_and_tags(client, database):
     task = create_deadline(client, tag_ids=[tag["id"]])
     path = f"/api/tasks/{task['id']}"
     assert task["scheduled_date"] is None and task["is_completed"] is False
-    assert client.get("/api/tasks/deadlines").json() == [task]
+    assert client.get("/api/tasks/deadlines").json() == [{**task, "total_subtasks": 0, "completed_subtasks": 0, "progress_percent": None}]
     assert client.get(f"/api/tasks?date={DUE}").json() == []
     assert client.patch(path, json={"due_date": DUE}).json() == task
     assert len(records(database, task["id"])) == 1
@@ -83,7 +83,7 @@ def test_deadline_event_failure_rolls_back(client, database):
             client.patch(f"/api/tasks/{task['id']}", json={"due_date": "2026-11-09"})
     finally:
         event.remove(TaskEvent, "before_insert", fail)
-    assert client.get("/api/tasks/deadlines").json() == [task]
+    assert client.get("/api/tasks/deadlines").json() == [{**task, "total_subtasks": 0, "completed_subtasks": 0, "progress_percent": None}]
     assert len(records(database, task["id"])) == 1
 
 

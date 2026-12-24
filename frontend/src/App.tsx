@@ -126,7 +126,7 @@ export default function App() {
         </>}
         {route.view === 'deadlines' && <>
           {mutationError && <div className="error-banner" role="alert"><p>{mutationError}</p><button className="icon-button" aria-label="오류 닫기" onClick={() => setMutationError(null)}><X size={18} /></button></div>}
-          <DeadlinePage today={today} revision={revision} busy={busy} onAdd={() => setForm({ deadline: true })}
+          <DeadlinePage onChange={refresh} today={today} revision={revision} busy={busy} onAdd={() => setForm({ deadline: true })}
             onEdit={edit} onToggle={toggle} onDelete={remove} />
         </>}
         {route.view === 'retrospectives' && <RetrospectivePage key={route.kind} kind={route.kind} onKindChange={kind => navigate('retrospectives', kind)} />}

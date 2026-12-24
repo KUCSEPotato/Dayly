@@ -3,6 +3,12 @@ export interface Tag { id: number; name: string; color: string }
 export type TaskType = "daily" | "deadline"
 
 export interface Task {
+  parent_task_id?: number | null
+  parent_title?: string | null
+  parent_due_date?: string | null
+  total_subtasks?: number
+  completed_subtasks?: number
+  progress_percent?: number | null
   id: number
   title: string
   description: string | null
@@ -17,10 +23,13 @@ export interface Task {
 }
 
 export interface TaskInput {
+  parent_task_id?: number | null
+  confirm_parent_change?: boolean
+  deadline_action?: 'allow' | 'extend'
   title: string
   description: string | null
   task_type?: TaskType
-  scheduled_date?: string
+  scheduled_date?: string | null
   due_date?: string
   is_completed?: boolean
   tag_ids?: number[]
@@ -86,6 +95,7 @@ export interface Retrospective {
   completion_rate: number | null
   xp_total: number
   data: {
+    persistent_completed_tasks?: Task[] | null
     completed_tasks: Task[]
     incomplete_tasks: Task[]
     days: RetrospectiveDay[]

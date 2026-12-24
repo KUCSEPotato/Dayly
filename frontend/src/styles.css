@@ -1905,3 +1905,8 @@ textarea {
   .deadline-review-primary { grid-template-columns: 1fr; }
   .deadline-review-secondary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+.subtask-panel { padding: 0 22px 18px 40px; list-style: none; }
+.subtask-panel ul { list-style: none; padding: 0; }
+.subtask-panel .task-form { margin-top: 16px; }
+.subtask-panel small { margin-right: 12px; }
+@media(max-width:700px) { .subtask-panel { padding: 0 8px 16px; } .form-actions { flex-wrap: wrap; } }
