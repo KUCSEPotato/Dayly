@@ -128,7 +128,11 @@ def test_date_assignment_clearing_and_historical_metrics(write,database):
     assert view(database,'2026-12-14')[0].scheduled_date is None
     assert view(database,'2026-12-16')==[]
     write('2026-12-18',c,scheduled_date=None)
-    assert view(database,'2026-12-17')[0].scheduled_date==date(2026,12,17)
+    assert view(database,'2026-12-17') == []
+    from app.services.task_history import TaskHistoryService
+    with database() as session:
+        historical = TaskHistoryService(session).reconstruct(at('2026-12-18'))
+        assert historical[0].scheduled_date == date(2026,12,17)
     assert view(database,'2026-12-18')[0].scheduled_date is None
     assert [e.change_reason for e in rows(database)]==[None,'DATE_ASSIGNED','DATE_CLEARED']
 
@@ -188,3 +192,48 @@ def test_parent_shortening_does_not_rewrite_children_or_persistent_xp(write,data
         s.rollback()
         assert GrowthService(s,at('2026-12-20')).summary().total_xp==0
     assert persistent in [t.id for t in view(database,'2026-12-20')]
+
+
+@pytest.mark.parametrize('operation', ['complete', 'reopen', 'edit', 'delete', 'postpone', 'reschedule', 'create'])
+def test_past_dated_list_reflects_successful_writes(write, database, operation):
+    task_id = write(scheduled_date='2026-12-14')
+    if operation == 'reopen':
+        write(id=task_id, is_completed=True)
+    before_events = [(e.id, e.before_state, e.after_state) for e in rows(database)]
+    if operation in ('complete', 'reopen'):
+        write('2026-12-16', task_id, is_completed=operation == 'complete')
+    elif operation == 'edit':
+        write('2026-12-16', task_id, title='updated')
+    elif operation == 'delete':
+        write('2026-12-16', task_id, delete=True)
+    elif operation == 'postpone':
+        write('2026-12-16', task_id, postpone=True, target_date=date(2026,12,17))
+    elif operation == 'reschedule':
+        write('2026-12-16', task_id, scheduled_date='2026-12-17')
+    else:
+        task_id = write('2026-12-16', scheduled_date='2026-12-14')
+    tasks = view(database, '2026-12-14', today='2026-12-16')
+    result = next((task for task in tasks if task.id == task_id), None)
+    if operation in ('delete', 'postpone', 'reschedule'):
+        assert result is None
+    else:
+        assert result is not None
+        if operation in ('complete', 'reopen'):
+            assert result.is_completed == (operation == 'complete')
+        elif operation == 'edit':
+            assert result.title == 'updated'
+    from app.services.statistics import StatisticsService
+    with database() as session:
+        stats = StatisticsService(session, date(2026,12,16)).daily(date(2026,12,14))
+        assert stats.total == len(tasks)
+        assert stats.completed == sum(task.is_completed for task in tasks)
+    assert [(e.id, e.before_state, e.after_state) for e in rows(database)[:len(before_events)]] == before_events
+
+
+def test_historical_persistent_and_current_dated_identity_is_not_duplicated(write, database):
+    task_id = write()
+    write('2026-12-16', task_id, scheduled_date='2026-12-14', is_completed=True)
+    tasks = view(database, '2026-12-14', today='2026-12-16')
+    assert len(tasks) == 1
+    assert tasks[0].id == task_id and tasks[0].is_completed
+    assert tasks[0].scheduled_date == date(2026,12,14)
