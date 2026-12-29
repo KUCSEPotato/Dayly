@@ -51,14 +51,19 @@ class TaskService:
 
     def list_for_date(self, day: date):
         ensure_accessible(day, self.today)
-        if day < self.today:
-            states = TaskHistoryService(self.session).reconstruct(seoul_day_bounds(day)[1])
-            visible = [task for task in states if task.task_type == TaskType.DAILY and
-                (task.scheduled_date == day or (task.scheduled_date is None and
-                 (not task.is_completed or task.completed_at.astimezone(ZoneInfo("Asia/Seoul")).date() == day)))]
-            return self.decorate(visible, states)
+        # Editable dated tasks must match the current state used by writes and
+        # dashboard statistics, including dates within the recent-seven-day window.
         dated = list(self.session.scalars(select(Task).where(Task.task_type == TaskType.DAILY,
                      Task.scheduled_date == day).order_by(Task.created_at, Task.id)))
+        if day < self.today:
+            states = TaskHistoryService(self.session).reconstruct(seoul_day_bounds(day)[1])
+            dated_ids = {task.id for task in dated}
+            persistent = [task for task in states if task.task_type == TaskType.DAILY
+                and task.scheduled_date is None and task.id not in dated_ids
+                and (not task.is_completed or (task.completed_at is not None
+                     and task.completed_at.astimezone(ZoneInfo("Asia/Seoul")).date() == day))]
+            # Only read-only persistent rows use historical state and parent metadata.
+            return self.decorate(dated) + self.decorate(persistent, states)
         visible = Task.is_completed.is_(False)
         if day == self.today:
             start, end = seoul_day_bounds(day)

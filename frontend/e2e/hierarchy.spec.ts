@@ -58,6 +58,7 @@ test('existing task search connects identity and atomically extends parent deadl
     await page.getByRole('button',{name:'하위 작업 펼치기 · Link parent',exact:true}).click()
     await page.getByRole('button',{name:'기존 작업 연결',exact:true}).click()
     await page.getByLabel('기존 작업 제목 검색').fill('Existing candidate')
+    await expect(page.getByRole('button',{name:'연결',exact:true})).toHaveCount(1)
     await page.getByRole('button',{name:'연결',exact:true}).click()
     await page.getByRole('button',{name:'부모 기한도 함께 연장',exact:true}).click()
     await expect(page.getByRole('button',{name:'연결됨',exact:true})).toBeDisabled()
